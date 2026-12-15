@@ -22,6 +22,7 @@ export interface ProceduralTextureSet {
   gateDirOutSign: THREE.CanvasTexture;
   verticalViewSign: THREE.CanvasTexture;
   horizonSign: THREE.CanvasTexture;
+  fenceMeshPanel: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -549,6 +550,50 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   horizonSign.colorSpace = THREE.SRGBColorSpace;
   horizonSign.anisotropy = maxAnisotropy;
 
+  // 14. Galvanized Welded 3D & Chain-Link Security Fence Mesh Texture (alpha cutout)
+  const fenceCanvas = document.createElement('canvas');
+  fenceCanvas.width = 256;
+  fenceCanvas.height = 256;
+  const fctx = fenceCanvas.getContext('2d')!;
+  fctx.clearRect(0, 0, 256, 256);
+
+  // Subtle diagonal chain-link diamond weave (Photo 2)
+  fctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+  fctx.lineWidth = 2.2;
+  for (let d = -256; d <= 512; d += 24) {
+    fctx.beginPath();
+    fctx.moveTo(d, 0);
+    fctx.lineTo(d + 256, 256);
+    fctx.stroke();
+
+    fctx.beginPath();
+    fctx.moveTo(d, 256);
+    fctx.lineTo(d + 256, 0);
+    fctx.stroke();
+  }
+
+  // Crisp bright galvanized vertical welded wires (Photo 1)
+  for (let x = 8; x < 256; x += 24) {
+    fctx.fillStyle = '#e2e8f0';
+    fctx.fillRect(x - 2, 0, 4, 256);
+    fctx.fillStyle = '#ffffff';
+    fctx.fillRect(x - 1, 0, 1.5, 256);
+  }
+
+  // Horizontal cross-wires + two 3D V-bend stiffener bands
+  for (const y of [10, 58, 72, 128, 174, 188, 244]) {
+    fctx.fillStyle = '#cbd5e1';
+    fctx.fillRect(0, y - 2, 256, 4.5);
+    fctx.fillStyle = '#f8fafc';
+    fctx.fillRect(0, y - 1, 256, 1.8);
+  }
+
+  const fenceMeshPanel = new THREE.CanvasTexture(fenceCanvas);
+  fenceMeshPanel.colorSpace = THREE.SRGBColorSpace;
+  fenceMeshPanel.wrapS = THREE.RepeatWrapping;
+  fenceMeshPanel.wrapT = THREE.ClampToEdgeWrapping;
+  fenceMeshPanel.anisotropy = maxAnisotropy;
+
   return {
     terrainColor,
     asphaltRoad,
@@ -571,6 +616,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     gateDirOutSign,
     verticalViewSign,
     horizonSign,
+    fenceMeshPanel,
     dispose: () => {
       terrainColor.dispose();
       asphaltRoad.dispose();
@@ -593,6 +639,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       gateDirOutSign.dispose();
       verticalViewSign.dispose();
       horizonSign.dispose();
+      fenceMeshPanel.dispose();
     },
   };
 }

@@ -496,21 +496,51 @@ export function buildSkpEnvironment(textures: ProceduralTextureSet): Environment
     outerHedgeWing.castShadow = true;
     guardGroup.add(outerHedgeWing);
 
-    // Security Barrier Pedestal & Raised Red/White Boom Arm at roadway edge
+    // Security Barrier Pedestal & Raised Red/White Striped Boom Arm at Gate 1 & Gate 2 Lanes
     const barrierPed = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.96, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }),
+      new THREE.BoxGeometry(0.36, 0.96, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.42 }),
     );
     barrierPed.position.set(-side * 1.45, 0.56, 0.7);
+    barrierPed.castShadow = true;
     guardGroup.add(barrierPed);
 
-    const boomArm = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.08, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 }),
+    const pedCap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.08, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }),
     );
-    boomArm.position.set(-side * 2.15, 1.85, 0.7);
-    boomArm.rotation.z = side * 0.82; // Raised open so road route stays clear
-    guardGroup.add(boomArm);
+    pedCap.position.set(-side * 1.45, 1.07, 0.7);
+    guardGroup.add(pedCap);
+
+    const boomPivot = new THREE.Group();
+    boomPivot.position.set(-side * 1.45, 0.92, 0.7);
+    boomPivot.rotation.z = -side * 1.05; // Raised ~60 deg upward over entrance/exit lane
+
+    const boomHub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.14, 12),
+      silverMetalMat,
+    );
+    boomHub.rotation.x = Math.PI / 2;
+    boomPivot.add(boomHub);
+
+    const boomRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38 });
+    const boomWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
+    const boomSegCount = 8;
+    const boomSegLen = 0.4;
+    for (let bs = 0; bs < boomSegCount; bs++) {
+      const seg = new THREE.Mesh(
+        new THREE.BoxGeometry(boomSegLen, 0.09, 0.075),
+        bs % 2 === 0 ? boomRedMat : boomWhiteMat,
+      );
+      seg.position.set(-side * (bs + 0.5) * boomSegLen, 0, 0);
+      seg.castShadow = true;
+      boomPivot.add(seg);
+    }
+    const boomTail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.085), boomRedMat);
+    boomTail.position.set(side * 0.22, 0, 0);
+    boomPivot.add(boomTail);
+
+    guardGroup.add(boomPivot);
 
     gateComplex.add(guardGroup);
   }
@@ -1471,30 +1501,127 @@ export function buildSkpEnvironment(textures: ProceduralTextureSet): Environment
     group.add(tip);
   }
 
-  // 4. Red Project Boundary Line (เส้นเขตสีแดงจากภาพที่ 3)
+  // 4. Perimeter Security Fence (แนวรั้วกั้นบริเวณพื้นที่ - Open across Gate 1 & Gate 2 entrance)
   const boundaryGroup = new THREE.Group();
-  const boundaryPoints = SKP_BOUNDARY_POLYGON.map(([x, z]) => new THREE.Vector3(x, 0.35, z));
-  const boundaryCurve = new THREE.CatmullRomCurve3(boundaryPoints, false, 'catmullrom', 0.05);
-  const boundaryTube = new THREE.Mesh(
-    new THREE.TubeGeometry(boundaryCurve, 220, 0.32, 8, false),
-    new THREE.MeshBasicMaterial({ color: 0xef4444 }),
-  );
-  boundaryTube.renderOrder = 4;
-  boundaryGroup.add(boundaryTube);
+  const gateEastEdge = toGateWorld(30.2, 15.8);
+  const gateWestEdge = toGateWorld(30.2, -15.8);
+  const fencePolygon: [number, number][] = [
+    gateEastEdge,
+    ...SKP_BOUNDARY_POLYGON.slice(2), // [22,-72] ... [-63,-46] -> [-60,-78]
+    gateWestEdge,
+  ];
 
-  // Corner/perimeter boundary posts
-  const postGeo = new THREE.CylinderGeometry(0.28, 0.34, 1.4, 8);
-  const postMat = new THREE.MeshStandardMaterial({
-    color: 0xef4444,
-    emissive: new THREE.Color(0x991b1b),
-    emissiveIntensity: 0.35,
+  const fenceCurbMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+  const fencePostMat = new THREE.MeshStandardMaterial({
+    color: 0xdbe2ea,
+    roughness: 0.32,
+    metalness: 0.65,
   });
-  for (let i = 0; i < SKP_BOUNDARY_POLYGON.length - 1; i++) {
-    const [bx, bz] = SKP_BOUNDARY_POLYGON[i];
-    const post = new THREE.Mesh(postGeo, postMat);
-    post.position.set(bx, 0.7, bz);
-    boundaryGroup.add(post);
+  const fenceCapMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 });
+  const postPositions: [number, number][] = [];
+
+  for (let i = 0; i < fencePolygon.length - 1; i++) {
+    const [x1, z1] = fencePolygon[i];
+    const [x2, z2] = fencePolygon[i + 1];
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const segLen = Math.hypot(dx, dz);
+    if (segLen < 0.5) continue;
+
+    const midX = (x1 + x2) / 2;
+    const midZ = (z1 + z2) / 2;
+    const angleY = Math.atan2(-dz, dx);
+
+    // Low concrete curb footing along fence base
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.26, 0.28), fenceCurbMat);
+    curb.position.set(midX, 0.13, midZ);
+    curb.rotation.y = angleY;
+    curb.receiveShadow = true;
+    boundaryGroup.add(curb);
+
+    // See-through galvanized wire mesh fence panel (3D welded + chain-link texture)
+    const panelTex = textures.fenceMeshPanel.clone();
+    panelTex.repeat.set(Math.max(1, Math.round(segLen / 2.3)), 1);
+    panelTex.needsUpdate = true;
+    const panelMat = new THREE.MeshStandardMaterial({
+      map: panelTex,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.35,
+      metalness: 0.55,
+    });
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(segLen, 1.92), panelMat);
+    panel.position.set(midX, 1.22, midZ);
+    panel.rotation.y = angleY;
+    panel.castShadow = true;
+    boundaryGroup.add(panel);
+
+    // Top galvanized tubular rail & 3D V-bend horizontal stiffener ribs
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.08, 0.08), fencePostMat);
+    topRail.position.set(midX, 2.18, midZ);
+    topRail.rotation.y = angleY;
+    boundaryGroup.add(topRail);
+
+    for (const ribY of [0.95, 1.65]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.04, 0.06), fencePostMat);
+      rib.position.set(midX, ribY, midZ);
+      rib.rotation.y = angleY;
+      boundaryGroup.add(rib);
+    }
+
+    // Collect fence post coordinates along segment (every ~4.5 world units)
+    const steps = Math.max(1, Math.round(segLen / 4.5));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      postPositions.push([x1 + dx * t, z1 + dz * t]);
+    }
   }
+  postPositions.push(fencePolygon[fencePolygon.length - 1]);
+
+  // Instanced galvanized posts, black top caps, and black bracket clips
+  const postCount = postPositions.length;
+  const postInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.085, 0.095, 2.26, 8),
+    fencePostMat,
+    postCount,
+  );
+  const capInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.105, 0.105, 0.12, 8),
+    fenceCapMat,
+    postCount,
+  );
+  const clipInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.22, 0.12, 0.22),
+    fenceCapMat,
+    postCount * 2,
+  );
+  postInst.castShadow = true;
+
+  const fenceDummy = new THREE.Object3D();
+  postPositions.forEach(([px, pz], idx) => {
+    fenceDummy.position.set(px, 1.13, pz);
+    fenceDummy.rotation.set(0, 0, 0);
+    fenceDummy.scale.set(1, 1, 1);
+    fenceDummy.updateMatrix();
+    postInst.setMatrixAt(idx, fenceDummy.matrix);
+
+    fenceDummy.position.set(px, 2.28, pz);
+    fenceDummy.updateMatrix();
+    capInst.setMatrixAt(idx, fenceDummy.matrix);
+
+    fenceDummy.position.set(px, 0.95, pz);
+    fenceDummy.updateMatrix();
+    clipInst.setMatrixAt(idx * 2, fenceDummy.matrix);
+
+    fenceDummy.position.set(px, 1.65, pz);
+    fenceDummy.updateMatrix();
+    clipInst.setMatrixAt(idx * 2 + 1, fenceDummy.matrix);
+  });
+  postInst.instanceMatrix.needsUpdate = true;
+  capInst.instanceMatrix.needsUpdate = true;
+  clipInst.instanceMatrix.needsUpdate = true;
+
+  boundaryGroup.add(postInst, capInst, clipInst);
   group.add(boundaryGroup);
 
   // 5. Zone Overlay Polygons (A–E)

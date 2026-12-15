@@ -474,7 +474,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               {[
                 { key: 'showNumbers' as const, label: 'หมายเลขอาคาร (1–11 สีส้ม)' },
                 { key: 'showLabels' as const, label: 'ป้ายชื่ออาคาร (ภาษาไทย)' },
-                { key: 'showBoundary' as const, label: 'เส้นขอบเขตโครงการ (เส้นสีแดง)' },
+                { key: 'showBoundary' as const, label: 'แนวรั้วกั้นบริเวณพื้นที่' },
                 { key: 'showRoads' as const, label: 'โครงข่ายถนน 3 มิติทับแผนที่ฐาน' },
               ].map((item) => (
                 <label
