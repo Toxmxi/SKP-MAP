@@ -2,6 +2,28 @@ export type ZoneId = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export type CameraMode = 'birdseye' | 'top' | 'ground';
 
+export type BasemapMode = 'satellite' | 'light' | 'cartoon';
+
+export interface GistdaProjectMeta {
+  ok: boolean;
+  projectId: string;
+  basemap: 'satellite' | 'light';
+  viewState: {
+    latitude: number;
+    longitude: number;
+    zoom: number;
+    pitch: number;
+    bearing: number;
+  } | null;
+  layers: {
+    id: string;
+    name: string;
+    visible: boolean;
+    serviceType?: string;
+  }[];
+  source: string;
+}
+
 export interface BuildingInfo {
   id: number; // 1 to 11
   nameTh: string;
@@ -16,7 +38,7 @@ export interface BuildingInfo {
   floorsNote: string;
   architectureNote: string;
   zoneSummary: string;
-  modelStatus: 'อ้างอิงภาพถ่ายทางอากาศ' | 'แบบจำลองอ้างอิงเบื้องต้น';
+  modelStatus: 'อ้างอิงภาพถ่ายทางอากาศ' | 'อ้างอิงภาพถ่ายสถานที่จริง' | 'แบบจำลองอ้างอิงเบื้องต้น';
   routeNodeId: string;
 }
 

@@ -5,14 +5,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BUILDINGS } from '../data/skpData';
 import { buildAllSkpBuildings } from '../three/buildingModels';
 import { buildSkpEnvironment } from '../three/environment';
+import { createGistdaBasemap } from '../three/gistdaBasemap';
 import { createProceduralTextures } from '../three/textures';
 import {
+  BasemapMode,
   BuildingInfo,
   CameraMode,
   ComputedRoute,
   LayerVisibility,
   UserLocationState,
-  ZoneId,
 } from '../types/map';
 
 interface SkpScene3DProps {
@@ -22,6 +23,7 @@ interface SkpScene3DProps {
   cameraTrigger: number; // incremented when user clicks view preset or zoom controls
   zoomDeltaRequest: { delta: number; seq: number };
   timeOfDay: number; // 6.0 to 24.0
+  basemapMode: BasemapMode;
   layers: LayerVisibility;
   activeRoute: ComputedRoute | null;
   userLocation: UserLocationState;
@@ -48,6 +50,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
   cameraTrigger,
   zoomDeltaRequest,
   timeOfDay,
+  basemapMode,
   layers,
   activeRoute,
   userLocation,
@@ -79,6 +82,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
     flyPos: THREE.Vector3;
     flyTarget: THREE.Vector3;
     applyTimeOfDay: (hour: number) => void;
+    applyBasemapMode: (mode: BasemapMode) => void;
     applyLayerVisibility: (l: LayerVisibility) => void;
     applySelectedHighlight: (id: number | null) => void;
     updateRouteVisuals: (route: ComputedRoute | null) => void;
@@ -176,11 +180,14 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
     fillLight.position.set(-70, 50, -60);
     scene.add(fillLight);
 
-    // Build Procedural Textures, Environment, and 11 Buildings
+    // Build Procedural Textures, Environment, GISTDA Basemap, and 11 Buildings
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const textures = createProceduralTextures(maxAniso);
     const env = buildSkpEnvironment(textures);
     scene.add(env.group);
+
+    const gistdaBasemap = createGistdaBasemap(maxAniso, basemapMode);
+    scene.add(gistdaBasemap.group);
 
     const bldgs = buildAllSkpBuildings(textures);
     scene.add(bldgs.group);
@@ -327,12 +334,20 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       for (const mat of bldgs.nightEmissiveMaterials) {
         mat.emissiveIntensity = glow * 1.45;
       }
+      for (const mat of env.nightEmissiveMaterials) {
+        mat.emissiveIntensity = glow * 1.35;
+      }
       env.lampBulbMat.emissiveIntensity = glow * 2.6;
       for (const pl of env.streetLights) {
         pl.intensity = glow * 24;
       }
       const starMat = env.starPoints.material as THREE.PointsMaterial;
       starMat.opacity = Math.max(0, (nightFactor - 0.35) / 0.65) * 0.9;
+      gistdaBasemap.setNightDimming(nightFactor);
+    };
+
+    const applyBasemapMode = (mode: BasemapMode) => {
+      gistdaBasemap.setMode(mode);
     };
 
     const applyLayerVisibility = (l: LayerVisibility) => {
@@ -440,6 +455,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       flyPos,
       flyTarget,
       applyTimeOfDay,
+      applyBasemapMode,
       applyLayerVisibility,
       applySelectedHighlight,
       updateRouteVisuals,
@@ -448,6 +464,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
 
     // Initial state sync
     applyTimeOfDay(timeOfDay);
+    applyBasemapMode(basemapMode);
     applyLayerVisibility(layers);
     applySelectedHighlight(selectedBuildingId);
     updateRouteVisuals(activeRoute);
@@ -627,6 +644,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
+      gistdaBasemap.dispose();
       textures.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
@@ -640,6 +658,11 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
   useEffect(() => {
     sceneApiRef.current?.applyTimeOfDay(timeOfDay);
   }, [timeOfDay]);
+
+  // React to Basemap Mode (3d.gistda.or.th Satellite / Light / 3D Cartoon)
+  useEffect(() => {
+    sceneApiRef.current?.applyBasemapMode(basemapMode);
+  }, [basemapMode]);
 
   // React to Layer Visibility & Active Zones
   useEffect(() => {

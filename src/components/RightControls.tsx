@@ -3,6 +3,7 @@ import {
   Compass,
   Eye,
   LocateFixed,
+  Map as MapIcon,
   MapPin,
   Minus,
   Moon,
@@ -11,11 +12,13 @@ import {
   Sun,
   Sunset,
 } from 'lucide-react';
-import { CameraMode, UserLocationState } from '../types/map';
+import { BasemapMode, CameraMode, UserLocationState } from '../types/map';
 
 interface RightControlsProps {
   timeOfDay: number;
   onChangeTimeOfDay: (hour: number) => void;
+  basemapMode: BasemapMode;
+  onChangeBasemapMode: (mode: BasemapMode) => void;
   cameraMode: CameraMode;
   onSelectCameraMode: (mode: CameraMode) => void;
   onResetView: () => void;
@@ -44,6 +47,8 @@ function getPeriodLabel(hour: number): string {
 export const RightControls: React.FC<RightControlsProps> = ({
   timeOfDay,
   onChangeTimeOfDay,
+  basemapMode,
+  onChangeBasemapMode,
   cameraMode,
   onSelectCameraMode,
   onResetView,
@@ -207,6 +212,40 @@ export const RightControls: React.FC<RightControlsProps> = ({
           >
             <RotateCcw className="w-4 h-4" />
           </button>
+        </div>
+      </div>
+
+      {/* 3d.gistda.or.th Base Map Switcher */}
+      <div className={`w-full p-2.5 rounded-2xl border shadow-xl space-y-2 ${cardBg}`}>
+        <div className={`flex items-center gap-1.5 text-[11px] font-bold px-0.5 ${subText}`}>
+          <MapIcon className="w-3.5 h-3.5" />
+          <span>แผนที่ฐาน (3d.gistda.or.th)</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { id: 'satellite', label: 'Satellite' },
+              { id: 'light', label: 'Light' },
+              { id: 'cartoon', label: 'Cartoon' },
+            ] as const
+          ).map((bm) => (
+            <button
+              key={bm.id}
+              type="button"
+              onClick={() => onChangeBasemapMode(bm.id)}
+              className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors min-h-[34px] ${
+                basemapMode === bm.id
+                  ? isNightMode
+                    ? 'bg-orange-500 text-white'
+                    : 'bg-slate-900 text-white'
+                  : isNightMode
+                    ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {bm.label}
+            </button>
+          ))}
         </div>
       </div>
 

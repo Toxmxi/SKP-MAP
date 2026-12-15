@@ -1,23 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BuildingDetailModal } from './components/BuildingDetailModal';
 import { LeftSidebar } from './components/LeftSidebar';
 import { RightControls } from './components/RightControls';
 import { SkpScene3D } from './components/SkpScene3D';
 import { BUILDINGS, computeRoute } from './data/skpData';
+import { isInsideSkpWorld, latLngToWorld } from './three/gistdaBasemap';
 import {
+  BasemapMode,
   BuildingInfo,
   CameraMode,
+  GistdaProjectMeta,
   LayerVisibility,
   UserLocationState,
 } from './types/map';
-
-// Approximate SKP Sriracha bounding box for device geolocation mapping (reference only)
-const SKP_GEO_BOUNDS = {
-  northLat: 13.1055,
-  southLat: 13.0995,
-  westLng: 100.9245,
-  eastLng: 100.9315,
-};
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
@@ -30,6 +25,10 @@ export default function App() {
   const [zoomDeltaRequest, setZoomDeltaRequest] = useState({ delta: 1, seq: 0 });
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
   const [compassAngleDeg, setCompassAngleDeg] = useState<number>(0);
+
+  // Default to 3d.gistda.or.th Satellite basemap, synced with project metadata API
+  const [basemapMode, setBasemapMode] = useState<BasemapMode>('satellite');
+  const [gistdaProject, setGistdaProject] = useState<GistdaProjectMeta | null>(null);
 
   const [layers, setLayers] = useState<LayerVisibility>({
     showNumbers: true,
@@ -48,6 +47,25 @@ export default function App() {
   const [routeFrom, setRouteFrom] = useState<string>('north_gate');
   const [routeTo, setRouteTo] = useState<string>('');
   const [userLocation, setUserLocation] = useState<UserLocationState>({ status: 'idle' });
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/gistda/project')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: GistdaProjectMeta | null) => {
+        if (!active || !data?.ok) return;
+        setGistdaProject(data);
+        if (data.basemap === 'light' || data.basemap === 'satellite') {
+          setBasemapMode(data.basemap);
+        }
+      })
+      .catch(() => {
+        // Keep default satellite basemap if metadata request fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isNightMode = timeOfDay >= 18.5;
 
@@ -103,24 +121,13 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        const inLat =
-          latitude <= SKP_GEO_BOUNDS.northLat && latitude >= SKP_GEO_BOUNDS.southLat;
-        const inLng =
-          longitude >= SKP_GEO_BOUNDS.westLng && longitude <= SKP_GEO_BOUNDS.eastLng;
+        const [worldX, worldZ] = latLngToWorld(latitude, longitude);
 
-        if (inLat && inLng) {
-          const u =
-            (longitude - SKP_GEO_BOUNDS.westLng) /
-            (SKP_GEO_BOUNDS.eastLng - SKP_GEO_BOUNDS.westLng);
-          const v =
-            (SKP_GEO_BOUNDS.northLat - latitude) /
-            (SKP_GEO_BOUNDS.northLat - SKP_GEO_BOUNDS.southLat);
-          const worldX = -85 + u * 160;
-          const worldZ = -85 + v * 165;
+        if (isInsideSkpWorld(worldX, worldZ)) {
           setUserLocation({
             status: 'inside',
             worldPos: [worldX, worldZ],
-            messageTh: 'แสดงตำแหน่งปัจจุบันบนพื้นที่ SKP (เทียบตำแหน่งอ้างอิงเบื้องต้น)',
+            messageTh: 'แสดงตำแหน่งปัจจุบันบนพื้นที่ SKP (เทียบพิกัด Web Mercator กับแผนที่ฐาน GISTDA)',
           });
         } else {
           setUserLocation({
@@ -150,6 +157,7 @@ export default function App() {
         cameraTrigger={cameraTrigger}
         zoomDeltaRequest={zoomDeltaRequest}
         timeOfDay={timeOfDay}
+        basemapMode={basemapMode}
         layers={layers}
         activeRoute={activeRoute}
         userLocation={userLocation}
@@ -164,6 +172,9 @@ export default function App() {
         onSelectBuilding={handleSelectBuilding}
         layers={layers}
         onUpdateLayers={setLayers}
+        basemapMode={basemapMode}
+        onChangeBasemapMode={setBasemapMode}
+        gistdaProject={gistdaProject}
         routeFrom={routeFrom}
         routeTo={routeTo}
         onChangeRouteFrom={setRouteFrom}
@@ -175,10 +186,12 @@ export default function App() {
         isNightMode={isNightMode}
       />
 
-      {/* Right Day/Night Slider, Camera Controls, Compass & Geolocation */}
+      {/* Right Day/Night Slider, Base Map, Camera Controls, Compass & Geolocation */}
       <RightControls
         timeOfDay={timeOfDay}
         onChangeTimeOfDay={setTimeOfDay}
+        basemapMode={basemapMode}
+        onChangeBasemapMode={setBasemapMode}
         cameraMode={cameraMode}
         onSelectCameraMode={handleSelectCameraMode}
         onResetView={handleResetView}

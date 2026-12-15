@@ -11,7 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import { BUILDINGS, ROUTE_LOCATIONS, ZONES } from '../data/skpData';
-import { ComputedRoute, LayerVisibility, ZoneId } from '../types/map';
+import {
+  BasemapMode,
+  ComputedRoute,
+  GistdaProjectMeta,
+  LayerVisibility,
+  ZoneId,
+} from '../types/map';
 
 interface LeftSidebarProps {
   isOpen: boolean;
@@ -20,6 +26,9 @@ interface LeftSidebarProps {
   onSelectBuilding: (id: number) => void;
   layers: LayerVisibility;
   onUpdateLayers: (next: LayerVisibility) => void;
+  basemapMode: BasemapMode;
+  onChangeBasemapMode: (mode: BasemapMode) => void;
+  gistdaProject: GistdaProjectMeta | null;
   routeFrom: string;
   routeTo: string;
   onChangeRouteFrom: (id: string) => void;
@@ -46,6 +55,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onSelectBuilding,
   layers,
   onUpdateLayers,
+  basemapMode,
+  onChangeBasemapMode,
+  gistdaProject,
   routeFrom,
   routeTo,
   onChangeRouteFrom,
@@ -421,12 +433,49 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         {activeTab === 'layers' && (
           <div className="space-y-4">
             <div className="space-y-2">
+              <div className={`text-xs font-bold ${subText}`}>แผนที่ฐาน (3d.gistda.or.th Base Map)</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'satellite', label: 'Satellite' },
+                    { id: 'light', label: 'Light' },
+                    { id: 'cartoon', label: '3D Cartoon' },
+                  ] as const
+                ).map((bm) => (
+                  <button
+                    key={bm.id}
+                    type="button"
+                    onClick={() => onChangeBasemapMode(bm.id)}
+                    className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      basemapMode === bm.id
+                        ? 'bg-orange-500 border-orange-500 text-white'
+                        : isNightMode
+                          ? 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    {bm.label}
+                  </button>
+                ))}
+              </div>
+              {gistdaProject && (
+                <div className={`text-[11px] leading-relaxed ${subText}`}>
+                  เชื่อมต่อ 3d.gistda.or.th · พิกัดโครงการ{' '}
+                  <span className="font-mono-tabular">
+                    {gistdaProject.viewState?.latitude.toFixed(5)}°N,{' '}
+                    {gistdaProject.viewState?.longitude.toFixed(5)}°E
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className={`pt-3 border-t ${borderHairline} space-y-2`}>
               <div className={`text-xs font-bold ${subText}`}>ชั้นข้อมูลบนแผนที่ 3 มิติ</div>
               {[
                 { key: 'showNumbers' as const, label: 'หมายเลขอาคาร (1–11 สีส้ม)' },
                 { key: 'showLabels' as const, label: 'ป้ายชื่ออาคาร (ภาษาไทย)' },
                 { key: 'showBoundary' as const, label: 'เส้นขอบเขตโครงการ (เส้นสีแดง)' },
-                { key: 'showRoads' as const, label: 'โครงข่ายถนนภายในโครงการ' },
+                { key: 'showRoads' as const, label: 'โครงข่ายถนน 3 มิติทับแผนที่ฐาน' },
               ].map((item) => (
                 <label
                   key={item.key}
@@ -515,7 +564,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
       {/* Footer note per Section 4 */}
       <div className={`px-3.5 py-2 border-t ${borderHairline} text-[11px] ${subText}`}>
-        แบบจำลอง 3 มิติอ้างอิงเบื้องต้นจากภาพถ่ายทางอากาศและผัง SKP (1:2,000)
+        ฐานแผนที่จาก 3d.gistda.or.th · แบบจำลองอาคาร 3 มิติอ้างอิงจากภาพถ่ายทางอากาศ
       </div>
     </aside>
   );
