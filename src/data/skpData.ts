@@ -12,7 +12,6 @@ import {
   RoadEdge,
   RoadNode,
   RouteStep,
-  ZoneId,
   ZoneInfo,
 } from '../types/map';
 

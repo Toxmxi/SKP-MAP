@@ -104,7 +104,6 @@ export function buildAllSkpBuildings(textures: ProceduralTextureSet): BuiltBuild
   const silverRoof = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.38, metalness: 0.45 });
   const slateRoof = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.48, metalness: 0.25 });
   const terracottaRoof = new THREE.MeshStandardMaterial({ color: 0xc26541, roughness: 0.62, metalness: 0.05 });
-  const tealRoof = new THREE.MeshStandardMaterial({ color: 0x1e8896, roughness: 0.42, metalness: 0.25 });
   const glassTrim = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
     roughness: 0.15,

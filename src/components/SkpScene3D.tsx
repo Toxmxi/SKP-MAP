@@ -493,7 +493,8 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
     // Animation loop (paced properly on Software WebGL)
     let frameId = 0;
     let disposed = false;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let lastCompassDeg = -999;
 
     const projectOverlayLabels = () => {
@@ -576,8 +577,9 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
 
     function tick() {
       if (disposed) return;
-      const dt = Math.min(clock.getDelta(), 0.1);
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.1);
+      const elapsed = timer.getElapsed();
 
       // Smooth damped camera fly-to
       const api = sceneApiRef.current;
@@ -640,6 +642,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
 
     return () => {
       disposed = true;
+      timer.dispose();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);

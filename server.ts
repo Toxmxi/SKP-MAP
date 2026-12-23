@@ -132,6 +132,12 @@ async function resolveApiKey(projectId: string): Promise<string> {
 }
 
 async function startServer() {
+  // `node server.ts --production` works on every OS, unlike the POSIX-only
+  // `NODE_ENV=production node server.ts`.
+  if (process.argv.includes('--production')) {
+    process.env.NODE_ENV = 'production';
+  }
+
   const app = express();
   app.set('trust proxy', 1);
 
@@ -227,6 +233,12 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
+    // The build prefixes asset URLs with the Vite base (default /skpmap/ for
+    // GitHub Pages, see vite.config.ts), so serve dist/ under that path too.
+    const basePath = process.env.VITE_BASE ?? '/skpmap/';
+    if (basePath !== '/') {
+      app.use(basePath, express.static(distPath));
+    }
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       const indexFile = path.join(distPath, 'index.html');
