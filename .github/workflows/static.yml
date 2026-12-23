@@ -27,6 +27,9 @@ jobs:
         run: bun install
       - name: Build
         run: bun run build
+        env:
+          # Pages serves the site at /<repo-name>/, so derive the base from the repo
+          VITE_BASE: /${{ github.event.repository.name }}/
       - name: Add SPA fallback and disable Jekyll
         run: |
           cp dist/index.html dist/404.html
