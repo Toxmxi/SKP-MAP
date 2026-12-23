@@ -4,17 +4,32 @@ import { LeftSidebar } from './components/LeftSidebar';
 import { RightControls } from './components/RightControls';
 import { SkpScene3D } from './components/SkpScene3D';
 import { BUILDINGS, computeRoute } from './data/skpData';
+import { UI_TEXT } from './i18n/translations';
 import { isInsideSkpWorld, latLngToWorld } from './three/gistdaBasemap';
 import {
   BasemapMode,
   BuildingInfo,
   CameraMode,
   GistdaProjectMeta,
+  Language,
   LayerVisibility,
   UserLocationState,
 } from './types/map';
 
+const LANG_STORAGE_KEY = 'skp_map_lang';
+
+function getInitialLanguage(): Language {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'th' || saved === 'en' || saved === 'zh') return saved;
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  return 'th';
+}
+
 export default function App() {
+  const [lang, setLang] = useState<Language>(getInitialLanguage);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
   );
@@ -49,6 +64,16 @@ export default function App() {
   const [userLocation, setUserLocation] = useState<UserLocationState>({ status: 'idle' });
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage errors
+    }
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    document.title = UI_TEXT[lang].pageTitle;
+  }, [lang]);
+
+  useEffect(() => {
     let active = true;
     fetch('/api/gistda/project')
       .then((res) => (res.ok ? res.json() : null))
@@ -76,8 +101,8 @@ export default function App() {
 
   const activeRoute = useMemo(() => {
     if (!routeFrom || !routeTo) return null;
-    return computeRoute(routeFrom, routeTo);
-  }, [routeFrom, routeTo]);
+    return computeRoute(routeFrom, routeTo, lang);
+  }, [routeFrom, routeTo, lang]);
 
   const handleSelectBuilding = useCallback((id: number | null) => {
     setSelectedBuildingId(id);
@@ -112,12 +137,12 @@ export default function App() {
     if (!('geolocation' in navigator)) {
       setUserLocation({
         status: 'unavailable',
-        messageTh: 'อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง (Geolocation)',
+        messageKey: 'unavailable',
       });
       return;
     }
 
-    setUserLocation({ status: 'requesting', messageTh: 'กำลังขอสิทธิ์เข้าถึงตำแหน่ง...' });
+    setUserLocation({ status: 'requesting', messageKey: 'requesting' });
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
@@ -127,20 +152,19 @@ export default function App() {
           setUserLocation({
             status: 'inside',
             worldPos: [worldX, worldZ],
-            messageTh: 'แสดงตำแหน่งปัจจุบันบนพื้นที่ SKP (เทียบพิกัด Web Mercator กับแผนที่ฐาน GISTDA)',
+            messageKey: 'inside',
           });
         } else {
           setUserLocation({
             status: 'outside',
-            messageTh:
-              'ตำแหน่งอุปกรณ์อยู่นอกขอบเขตพื้นที่โครงการ SKP ศรีราชา',
+            messageKey: 'outside',
           });
         }
       },
       () => {
         setUserLocation({
           status: 'denied',
-          messageTh: 'ไม่ได้รับอนุญาตเข้าถึงตำแหน่งจากเบราว์เซอร์หรืออุปกรณ์',
+          messageKey: 'denied',
         });
       },
       { enableHighAccuracy: true, timeout: 8000 },
@@ -151,6 +175,7 @@ export default function App() {
     <main className="relative w-screen h-screen overflow-hidden">
       {/* Full-Screen 3D Interactive Map Viewport */}
       <SkpScene3D
+        lang={lang}
         selectedBuildingId={selectedBuildingId}
         onSelectBuilding={handleSelectBuilding}
         cameraMode={cameraMode}
@@ -166,6 +191,8 @@ export default function App() {
 
       {/* Left Collapsible Building & Routing Sidebar */}
       <LeftSidebar
+        lang={lang}
+        onChangeLang={setLang}
         isOpen={sidebarOpen}
         onToggleOpen={() => setSidebarOpen((o) => !o)}
         selectedBuildingId={selectedBuildingId}
@@ -188,6 +215,7 @@ export default function App() {
 
       {/* Right Day/Night Slider, Base Map, Camera Controls, Compass & Geolocation */}
       <RightControls
+        lang={lang}
         timeOfDay={timeOfDay}
         onChangeTimeOfDay={setTimeOfDay}
         basemapMode={basemapMode}
@@ -204,6 +232,7 @@ export default function App() {
 
       {/* Selected Building Detail Card */}
       <BuildingDetailModal
+        lang={lang}
         building={selectedBuilding}
         onClose={() => setSelectedBuildingId(null)}
         onRouteHere={handleRouteToBuilding}

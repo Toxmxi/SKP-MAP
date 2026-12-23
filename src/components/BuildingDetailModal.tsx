@@ -1,8 +1,10 @@
 import React from 'react';
 import { Eye, Navigation, X } from 'lucide-react';
-import { BuildingInfo } from '../types/map';
+import { getBuildingText, getModelStatusText, UI_TEXT } from '../i18n/translations';
+import { BuildingInfo, Language } from '../types/map';
 
 interface BuildingDetailModalProps {
+  lang: Language;
   building: BuildingInfo | null;
   onClose: () => void;
   onRouteHere: (building: BuildingInfo) => void;
@@ -11,6 +13,7 @@ interface BuildingDetailModalProps {
 }
 
 export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
+  lang,
   building,
   onClose,
   onRouteHere,
@@ -18,6 +21,11 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
   isNightMode,
 }) => {
   if (!building) return null;
+
+  const t = UI_TEXT[lang];
+  const bt = getBuildingText(building, lang);
+  const statusText = getModelStatusText(building.modelStatus, lang);
+  const secondaryName = lang === 'en' ? building.nameTh : building.nameEn;
 
   const cardBg = isNightMode
     ? 'bg-slate-900/95 text-slate-100 border-slate-700'
@@ -40,9 +48,9 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
             {building.id}
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-bold leading-snug">{building.nameTh}</h2>
+            <h2 className="text-base font-bold leading-snug">{bt.name}</h2>
             <p className={`text-xs ${subText}`}>
-              {building.nameEn} · {building.modelStatus}
+              {secondaryName} · {statusText}
             </p>
           </div>
         </div>
@@ -54,7 +62,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
               ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
               : 'border-slate-200 hover:bg-slate-100 text-slate-600'
           }`}
-          aria-label="ปิดรายละเอียดอาคาร"
+          aria-label={t.modalCloseAria}
         >
           <X className="w-4 h-4" />
         </button>
@@ -62,16 +70,16 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
 
       <div className={`text-xs space-y-1.5 leading-relaxed ${subText}`}>
         <div>
-          <span className="font-semibold text-orange-500">พื้นที่: </span>
-          {building.zoneSummary}
+          <span className="font-semibold text-orange-500">{t.modalAreaLabel}</span>
+          {bt.zoneSummary}
         </div>
         <div>
-          <span className="font-semibold text-orange-500">ลักษณะโครงสร้าง: </span>
-          {building.architectureNote}
+          <span className="font-semibold text-orange-500">{t.modalArchLabel}</span>
+          {bt.architectureNote}
         </div>
         <div>
-          <span className="font-semibold text-orange-500">ความสูง/ชั้น: </span>
-          {building.floorsNote}
+          <span className="font-semibold text-orange-500">{t.modalFloorsLabel}</span>
+          {bt.floorsNote}
         </div>
       </div>
 
@@ -82,7 +90,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
           className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors min-h-[42px]"
         >
           <Navigation className="w-3.5 h-3.5 shrink-0" />
-          <span className="whitespace-nowrap">แสดงเส้นทางมาที่นี่</span>
+          <span className="whitespace-nowrap">{t.modalRouteHere}</span>
         </button>
         <button
           type="button"
@@ -94,7 +102,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
           }`}
         >
           <Eye className="w-3.5 h-3.5 shrink-0" />
-          <span className="whitespace-nowrap">มุมมองระดับสายตา</span>
+          <span className="whitespace-nowrap">{t.modalGroundView}</span>
         </button>
       </div>
     </div>

@@ -1,6 +1,14 @@
 import {
+  getBuildingText,
+  getNodeLabel,
+  getNodeLandmark,
+  getRoadName,
+  UI_TEXT,
+} from '../i18n/translations';
+import {
   BuildingInfo,
   ComputedRoute,
+  Language,
   RoadEdge,
   RoadNode,
   RouteStep,
@@ -907,6 +915,23 @@ export const ROUTE_LOCATIONS = [
   })),
 ];
 
+export function getRouteLocations(lang: Language): { id: string; label: string }[] {
+  const t = UI_TEXT[lang];
+  return [
+    { id: 'north_gate', label: getNodeLabel('north_gate', lang, ROAD_NODES.north_gate.labelTh) },
+    { id: 'roundabout', label: getNodeLabel('roundabout', lang, ROAD_NODES.roundabout.labelTh) },
+    { id: 'gate_3', label: getNodeLabel('gate_3', lang, ROAD_NODES.gate_3.labelTh) },
+    {
+      id: 'south_gate_road',
+      label: getNodeLabel('south_gate_road', lang, ROAD_NODES.south_gate_road.labelTh),
+    },
+    ...BUILDINGS.map((b) => ({
+      id: b.routeNodeId,
+      label: t.buildingPrefix(b.id, getBuildingText(b, lang).name),
+    })),
+  ];
+}
+
 function dist2D(a: [number, number], b: [number, number]): number {
   const dx = a[0] - b[0];
   const dz = a[1] - b[1];
@@ -927,30 +952,28 @@ function edgeLength(edge: RoadEdge): number {
   return edge.verified ? sum : sum + 55;
 }
 
-function getTurnDirectionTh(
+function getTurnDirectionKey(
   prev: [number, number],
   curr: [number, number],
   next: [number, number],
-): string {
+): 'straight' | 'right' | 'left' {
   const v1x = curr[0] - prev[0];
   const v1z = curr[1] - prev[1];
   const v2x = next[0] - curr[0];
   const v2z = next[1] - curr[1];
   const cross = v1x * v2z - v1z * v2x;
   const dot = v1x * v2x + v1z * v2z;
-  const angle = Math.atan2(cross, dot); // positive = right in screen X,Z? Let's verify:
-  // Forward (0, 1) -> Right (-1, 0): cross = 0*0 - 1*(-1) = +1 => wait:
-  // Looking in +Z (0,1), +X is Left, -X is Right!
-  // Let's use standard screen/camera logic: cross < -0.35 => เลี้ยวขวา, cross > 0.35 => เลี้ยวซ้าย?
-  // Let's check: forward = (0, -1) (North), right = (+1, 0) (East):
-  // v1 = (0, -1), v2 = (1, 0) => cross = 0*0 - (-1)*1 = +1!
-  // So positive cross = Turn Right (เลี้ยวขวา), negative cross = Turn Left (เลี้ยวซ้าย)!
-  if (Math.abs(angle) < 0.35) return 'ตรงไป';
-  if (angle > 0) return 'เลี้ยวขวา';
-  return 'เลี้ยวซ้าย';
+  const angle = Math.atan2(cross, dot);
+  if (Math.abs(angle) < 0.35) return 'straight';
+  if (angle > 0) return 'right';
+  return 'left';
 }
 
-export function computeRoute(fromId: string, toId: string): ComputedRoute | null {
+export function computeRoute(
+  fromId: string,
+  toId: string,
+  lang: Language = 'th',
+): ComputedRoute | null {
   if (!ROAD_NODES[fromId] || !ROAD_NODES[toId] || fromId === toId) {
     return null;
   }
@@ -1036,14 +1059,17 @@ export function computeRoute(fromId: string, toId: string): ComputedRoute | null
   }
 
   // Build turn-by-turn security guard steps & turn markers
+  const t = UI_TEXT[lang];
   const steps: RouteStep[] = [];
   const turnMarkers: { position: [number, number]; label: string }[] = [];
 
+  const startNode = ROAD_NODES[nodePath[0]];
+  const startLabel = getNodeLabel(startNode.id, lang, startNode.labelTh);
   steps.push({
     nodeId: nodePath[0],
-    instructionTh: `เริ่มต้นที่ ${ROAD_NODES[nodePath[0]].labelTh}`,
-    landmarkTh: ROAD_NODES[nodePath[0]].landmarkNote,
-    roadNameTh: edgePath[0]?.roadNameTh ?? '',
+    instructionTh: t.stepStart(startLabel),
+    landmarkTh: getNodeLandmark(startNode.id, lang, startNode.landmarkNote),
+    roadNameTh: edgePath[0] ? getRoadName(edgePath[0], lang) : '',
     verified: true,
   });
 
@@ -1051,39 +1077,46 @@ export function computeRoute(fromId: string, toId: string): ComputedRoute | null
     const prevPos = ROAD_NODES[nodePath[i - 1]].position;
     const currPos = ROAD_NODES[nodePath[i]].position;
     const nextPos = ROAD_NODES[nodePath[i + 1]].position;
-    const dir = getTurnDirectionTh(prevPos, currPos, nextPos);
+    const dirKey = getTurnDirectionKey(prevPos, currPos, nextPos);
+    const dirLabel =
+      dirKey === 'straight' ? t.turnStraight : dirKey === 'right' ? t.turnRight : t.turnLeft;
     const nextEdge = edgePath[i];
     const node = ROAD_NODES[nodePath[i]];
+    const nextNode = ROAD_NODES[nodePath[i + 1]];
+    const nodeLabel = getNodeLabel(node.id, lang, node.labelTh);
+    const nextNodeLabel = getNodeLabel(nextNode.id, lang, nextNode.labelTh);
+    const roadLabel = getRoadName(nextEdge, lang);
 
     const instruction = nextEdge.verified
-      ? `${dir}ที่ ${node.labelTh} เข้าสู่${nextEdge.roadNameTh}`
-      : `ช่วง ${node.labelTh} -> ${ROAD_NODES[nodePath[i + 1]].labelTh}: รอตรวจสอบข้อมูลเส้นทางจริงจากภาคสนาม`;
+      ? t.stepTurn(dirLabel, nodeLabel, roadLabel)
+      : t.stepUnverified(nodeLabel, nextNodeLabel);
 
     steps.push({
       nodeId: node.id,
       instructionTh: instruction,
-      landmarkTh: node.landmarkNote,
-      roadNameTh: nextEdge.roadNameTh,
+      landmarkTh: getNodeLandmark(node.id, lang, node.landmarkNote),
+      roadNameTh: roadLabel,
       verified: nextEdge.verified,
     });
 
-    if (dir !== 'ตรงไป') {
+    if (dirKey !== 'straight') {
       turnMarkers.push({
         position: currPos,
-        label: dir,
+        label: dirLabel,
       });
     }
   }
 
   const lastNode = ROAD_NODES[nodePath[nodePath.length - 1]];
   const lastEdge = edgePath[edgePath.length - 1];
+  const lastLabel = getNodeLabel(lastNode.id, lang, lastNode.labelTh);
   steps.push({
     nodeId: lastNode.id,
     instructionTh: lastEdge.verified
-      ? `ถึงจุดหมาย: ${lastNode.labelTh}`
-      : `ถึงจุดหมาย: ${lastNode.labelTh} (หมายเหตุ: ช่วงท้ายรอตรวจสอบข้อมูลเส้นทางจริง)`,
-    landmarkTh: lastNode.landmarkNote,
-    roadNameTh: lastEdge.roadNameTh,
+      ? t.stepArrive(lastLabel)
+      : t.stepArriveUnverified(lastLabel),
+    landmarkTh: getNodeLandmark(lastNode.id, lang, lastNode.landmarkNote),
+    roadNameTh: getRoadName(lastEdge, lang),
     verified: lastEdge.verified,
   });
 

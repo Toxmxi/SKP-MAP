@@ -7,16 +7,19 @@ import { buildAllSkpBuildings } from '../three/buildingModels';
 import { buildSkpEnvironment } from '../three/environment';
 import { createGistdaBasemap } from '../three/gistdaBasemap';
 import { createProceduralTextures } from '../three/textures';
+import { getBuildingText, UI_TEXT } from '../i18n/translations';
 import {
   BasemapMode,
   BuildingInfo,
   CameraMode,
   ComputedRoute,
+  Language,
   LayerVisibility,
   UserLocationState,
 } from '../types/map';
 
 interface SkpScene3DProps {
+  lang: Language;
   selectedBuildingId: number | null;
   onSelectBuilding: (id: number | null) => void;
   cameraMode: CameraMode;
@@ -44,6 +47,7 @@ const _sunsetSun = new THREE.Color(0xff9e5e);
 const _moonLight = new THREE.Color(0x93c5fd);
 
 export const SkpScene3D: React.FC<SkpScene3DProps> = ({
+  lang,
   selectedBuildingId,
   onSelectBuilding,
   cameraMode,
@@ -56,6 +60,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
   userLocation,
   onCompassAngleChange,
 }) => {
+  const t = UI_TEXT[lang];
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const turnLabelRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -766,18 +771,18 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       {contextLost && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/90 text-white p-6">
           <div className="max-w-md text-center space-y-2">
-            <h2 className="text-lg font-semibold">กำลังกู้คืนการแสดงผลแผนที่ 3 มิติ</h2>
-            <p className="text-sm text-slate-300">
-              กราฟิก 3 มิติถูกหยุดชั่วคราว กรุณารอสักครู่หรือรีเฟรชหน้าเว็บ
-            </p>
+            <h2 className="text-lg font-semibold">{t.webglLostTitle}</h2>
+            <p className="text-sm text-slate-300">{t.webglLostDesc}</p>
           </div>
         </div>
       )}
 
-      {/* Floating 3D Building Markers (Orange Hexagons 1–11 & Thai/English Names) */}
+      {/* Floating 3D Building Markers (Orange Hexagons 1–11 & Localized Names) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
         {BUILDINGS.map((b) => {
           const isSelected = selectedBuildingId === b.id;
+          const bt = getBuildingText(b, lang);
+          const altName = lang === 'en' ? b.nameTh : b.nameEn;
           return (
             <button
               key={b.id}
@@ -794,7 +799,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
                   : 'bg-transparent p-0'
               }`}
               style={{ opacity: 0, willChange: 'transform' }}
-              title={`${b.id}. ${b.nameTh} (${b.nameEn})`}
+              title={`${b.id}. ${bt.name} (${altName})`}
             >
               {layers.showNumbers && (
                 <span
@@ -812,7 +817,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
               )}
               {layers.showLabels && (
                 <span className="text-xs font-semibold whitespace-nowrap leading-tight">
-                  {b.nameTh}
+                  {bt.name}
                 </span>
               )}
             </button>
@@ -836,7 +841,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
 
       {isZoneAllOff && (
         <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 z-20 bg-slate-900/90 text-white text-xs px-3 py-1.5 rounded-lg border border-slate-700">
-          ปิดการแสดงผลทุกโซนอยู่ — เปิดเลือกโซนเพื่อไฮไลต์พื้นที่
+          {t.allZonesOffBanner}
         </div>
       )}
     </div>

@@ -1,3 +1,5 @@
+export type Language = 'th' | 'en' | 'zh';
+
 export type ZoneId = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export type CameraMode = 'birdseye' | 'top' | 'ground';
@@ -93,8 +95,11 @@ export interface LayerVisibility {
   activeZones: Record<ZoneId, boolean>;
 }
 
+export type LocationMessageKey = 'unavailable' | 'requesting' | 'inside' | 'outside' | 'denied';
+
 export interface UserLocationState {
   status: 'idle' | 'requesting' | 'inside' | 'outside' | 'denied' | 'unavailable';
   worldPos?: [number, number];
+  messageKey?: LocationMessageKey;
   messageTh?: string;
 }

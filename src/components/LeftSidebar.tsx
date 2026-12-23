@@ -10,16 +10,26 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
-import { BUILDINGS, ROUTE_LOCATIONS, ZONES } from '../data/skpData';
+import { BUILDINGS, getRouteLocations, ZONES } from '../data/skpData';
+import {
+  getBuildingText,
+  getZoneText,
+  QUICK_ROUTES,
+  UI_TEXT,
+} from '../i18n/translations';
 import {
   BasemapMode,
   ComputedRoute,
   GistdaProjectMeta,
+  Language,
   LayerVisibility,
   ZoneId,
 } from '../types/map';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface LeftSidebarProps {
+  lang: Language;
+  onChangeLang: (lang: Language) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
   selectedBuildingId: number | null;
@@ -40,15 +50,9 @@ interface LeftSidebarProps {
   isNightMode: boolean;
 }
 
-const QUICK_ROUTES: { label: string; from: string; to: string }[] = [
-  { label: 'ทางเข้าเหนือ → อาคาร 3 (สภ.)', from: 'north_gate', to: 'bldg_3' },
-  { label: 'ทางเข้าเหนือ → อาคาร 4 (SI)', from: 'north_gate', to: 'bldg_4' },
-  { label: 'อาคาร 1 → อาคาร 2 (THEOS)', from: 'bldg_1', to: 'bldg_2' },
-  { label: 'อาคาร 5 → อาคาร 7', from: 'bldg_5', to: 'bldg_7' },
-  { label: 'อาคาร 10 → อาคาร 11 (NAIT)', from: 'bldg_10', to: 'bldg_11' },
-];
-
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  lang,
+  onChangeLang,
   isOpen,
   onToggleOpen,
   selectedBuildingId,
@@ -70,6 +74,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [zoneFilter, setZoneFilter] = useState<ZoneId | 'ALL'>('ALL');
+  const t = UI_TEXT[lang];
+
+  const routeLocations = useMemo(() => getRouteLocations(lang), [lang]);
 
   const filteredBuildings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -77,13 +84,15 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       const matchesZone = zoneFilter === 'ALL' || b.zones.includes(zoneFilter);
       if (!matchesZone) return false;
       if (!q) return true;
+      const locName = getBuildingText(b, lang).name.toLowerCase();
       return (
         b.nameTh.toLowerCase().includes(q) ||
         b.nameEn.toLowerCase().includes(q) ||
+        locName.includes(q) ||
         String(b.id) === q
       );
     });
-  }, [searchQuery, zoneFilter]);
+  }, [searchQuery, zoneFilter, lang]);
 
   const panelBg = isNightMode
     ? 'bg-slate-900/95 text-slate-100 border-slate-700'
@@ -93,12 +102,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   if (!isOpen) {
     return (
-      <div className="fixed top-4 left-4 z-20 flex items-center gap-2">
+      <div className="fixed top-4 left-4 z-20 flex items-center gap-2 flex-wrap max-w-[calc(100vw-260px)]">
         <button
           type="button"
           onClick={onToggleOpen}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border shadow-lg text-sm font-semibold transition-colors min-h-[44px] ${panelBg} hover:border-orange-500`}
-          aria-label="เปิดเมนูสำรวจอาคาร SKP"
+          aria-label={t.openMenuAria}
         >
           <span
             className="inline-flex items-center justify-center w-6 h-6 text-[11px] font-bold text-white shrink-0"
@@ -109,9 +118,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           >
             SKP
           </span>
-          <span className="whitespace-nowrap">เมนูอาคารและนำทาง</span>
+          <span className="whitespace-nowrap">{t.openMenuLabel}</span>
           <ChevronRight className="w-4 h-4 text-orange-500" />
         </button>
+        <div className={`p-1 rounded-xl border shadow-lg ${panelBg}`}>
+          <LanguageSwitcher lang={lang} onChangeLang={onChangeLang} isNightMode={isNightMode} compact />
+        </div>
       </div>
     );
   }
@@ -121,28 +133,34 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       className={`fixed top-3 left-3 bottom-3 w-[320px] sm:w-[348px] max-w-[calc(100vw-24px)] z-20 flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-colors duration-200 ${panelBg}`}
     >
       {/* Header */}
-      <div className={`px-4 pt-3.5 pb-3 border-b ${borderHairline} flex items-start justify-between gap-2`}>
-        <div className="min-w-0">
-          <h1 className="text-sm font-bold leading-snug tracking-tight">
-            อุทยานรังสรรค์นวัตกรรมอวกาศ (SKP)
-          </h1>
-          <p className={`text-xs mt-0.5 truncate ${subText}`}>
-            GISTDA ต.ทุ่งสุขลา อ.ศรีราชา จ.ชลบุรี
-          </p>
+      <div className={`px-4 pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold leading-snug tracking-tight">
+              {t.appTitle}
+            </h1>
+            <p className={`text-xs mt-0.5 truncate ${subText}`}>
+              {t.appSubtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleOpen}
+            className={`p-2 rounded-lg border min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 transition-colors ${
+              isNightMode
+                ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
+                : 'border-slate-200 hover:bg-slate-100 text-slate-600'
+            }`}
+            title={t.collapseMenuTitle}
+            aria-label={t.collapseMenuTitle}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          className={`p-2 rounded-lg border min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 transition-colors ${
-            isNightMode
-              ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
-              : 'border-slate-200 hover:bg-slate-100 text-slate-600'
-          }`}
-          title="พับเมนูด้านซ้าย"
-          aria-label="พับเมนูด้านซ้าย"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+
+        <div className="flex items-center justify-between gap-2">
+          <LanguageSwitcher lang={lang} onChangeLang={onChangeLang} isNightMode={isNightMode} />
+        </div>
       </div>
 
       {/* Navigation Tabs */}
@@ -150,7 +168,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         <button
           type="button"
           onClick={() => onChangeTab('buildings')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             activeTab === 'buildings'
               ? isNightMode
                 ? 'bg-slate-800 text-white shadow-sm'
@@ -159,12 +177,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           }`}
         >
           <Building2 className="w-3.5 h-3.5 shrink-0" />
-          <span>อาคาร 1–11</span>
+          <span className="truncate">{t.tabBuildings}</span>
         </button>
         <button
           type="button"
           onClick={() => onChangeTab('routing')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             activeTab === 'routing'
               ? isNightMode
                 ? 'bg-slate-800 text-white shadow-sm'
@@ -173,12 +191,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           }`}
         >
           <Route className="w-3.5 h-3.5 shrink-0" />
-          <span>นำทาง / รปภ.</span>
+          <span className="truncate">{t.tabRouting}</span>
         </button>
         <button
           type="button"
           onClick={() => onChangeTab('layers')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             activeTab === 'layers'
               ? isNightMode
                 ? 'bg-slate-800 text-white shadow-sm'
@@ -187,7 +205,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           }`}
         >
           <Layers className="w-3.5 h-3.5 shrink-0" />
-          <span>โซนและชั้นข้อมูล</span>
+          <span className="truncate">{t.tabLayers}</span>
         </button>
       </div>
 
@@ -202,7 +220,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหาชื่ออาคาร หรือหมายเลข 1–11..."
+                placeholder={t.searchPlaceholder}
                 className={`w-full pl-9 pr-8 py-2 rounded-lg border text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 min-h-[40px] ${
                   isNightMode
                     ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-400'
@@ -214,7 +232,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
-                  aria-label="ล้างคำค้นหา"
+                  aria-label={t.clearSearchAria}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -236,7 +254,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {z === 'ALL' ? 'ทั้งหมด' : `Zone ${z}`}
+                  {z === 'ALL' ? t.zoneAll : t.zoneLabel(z)}
                 </button>
               ))}
             </div>
@@ -245,11 +263,16 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <div className="space-y-1.5">
               {filteredBuildings.length === 0 ? (
                 <div className={`text-center py-8 text-xs ${subText}`}>
-                  ไม่พบอาคารที่ตรงกับคำค้นหา
+                  {t.noBuildingsFound}
                 </div>
               ) : (
                 filteredBuildings.map((b) => {
                   const isSel = selectedBuildingId === b.id;
+                  const bt = getBuildingText(b, lang);
+                  const subtitle =
+                    lang === 'en'
+                      ? `${b.nameTh} · Zone ${b.zones.join(', ')}`
+                      : `${b.nameEn} · ${lang === 'zh' ? '区域' : 'Zone'} ${b.zones.join(', ')}`;
                   return (
                     <button
                       key={b.id}
@@ -276,10 +299,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         {b.id}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold truncate">{b.nameTh}</div>
-                        <div className={`text-[11px] truncate ${subText}`}>
-                          {b.nameEn} · Zone {b.zones.join(', ')}
-                        </div>
+                        <div className="text-xs font-semibold truncate">{bt.name}</div>
+                        <div className={`text-[11px] truncate ${subText}`}>{subtitle}</div>
                       </div>
                     </button>
                   );
@@ -294,7 +315,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <div className="space-y-2">
               <div>
                 <label className={`block text-[11px] font-semibold mb-1 ${subText}`}>
-                  จุดเริ่มต้น (Start)
+                  {t.startLabel}
                 </label>
                 <select
                   value={routeFrom}
@@ -305,7 +326,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       : 'bg-slate-50 border-slate-200 text-slate-900'
                   }`}
                 >
-                  {ROUTE_LOCATIONS.map((loc) => (
+                  {routeLocations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
                       {loc.label}
                     </option>
@@ -314,7 +335,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
               <div>
                 <label className={`block text-[11px] font-semibold mb-1 ${subText}`}>
-                  จุดหมายปลายทาง (Destination)
+                  {t.destLabel}
                 </label>
                 <select
                   value={routeTo}
@@ -325,8 +346,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       : 'bg-slate-50 border-slate-200 text-slate-900'
                   }`}
                 >
-                  <option value="">-- เลือกจุดหมายปลายทาง --</option>
-                  {ROUTE_LOCATIONS.map((loc) => (
+                  <option value="">{t.selectDestPlaceholder}</option>
+                  {routeLocations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
                       {loc.label}
                     </option>
@@ -344,7 +365,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       : 'border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  ล้างเส้นทางที่แสดงอยู่
+                  {t.clearRoute}
                 </button>
               )}
             </div>
@@ -352,12 +373,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             {/* Quick Route Presets */}
             <div>
               <div className={`text-[11px] font-semibold mb-1.5 ${subText}`}>
-                เส้นทางแนะนำภายในโครงการ
+                {t.quickRoutesHeading}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_ROUTES.map((qr) => (
                   <button
-                    key={qr.label}
+                    key={`${qr.from}-${qr.to}`}
                     type="button"
                     onClick={() => {
                       onChangeRouteFrom(qr.from);
@@ -369,7 +390,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-500'
                     }`}
                   >
-                    {qr.label}
+                    {qr.labels[lang]}
                   </button>
                 ))}
               </div>
@@ -384,7 +405,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   }`}
                 >
                   <Navigation className="w-4 h-4 shrink-0" />
-                  <span>คำอธิบายเส้นทางสำหรับเจ้าหน้าที่ รปภ.</span>
+                  <span>{t.securityInstructionsTitle}</span>
                 </div>
 
                 {activeRoute.hasUnverifiedSegment && (
@@ -394,9 +415,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     }`}
                   >
                     <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      หมายเหตุ: มีบางช่วงเชื่อมที่ระบุว่า &ldquo;รอตรวจสอบข้อมูลเส้นทางจริง&rdquo; จากการสำรวจภาคสนาม
-                    </span>
+                    <span>{t.unverifiedWarning}</span>
                   </div>
                 )}
 
@@ -415,7 +434,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       </div>
                       {step.landmarkTh && (
                         <div className={`text-[11px] ${subText}`}>
-                          จุดสังเกต: {step.landmarkTh}
+                          {t.landmarkPrefix} {step.landmarkTh}
                         </div>
                       )}
                     </li>
@@ -424,7 +443,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
             ) : (
               <div className={`p-3 rounded-xl border text-xs ${borderHairline} ${subText}`}>
-                เลือกจุดเริ่มต้นและจุดหมายปลายทาง เพื่อแสดงเส้นทาง 3 มิติและคำแนะนำสำหรับเจ้าหน้าที่รักษาความปลอดภัย (อ้างอิงแนวถนนจากภาพถ่ายทางอากาศ)
+                {t.routingEmptyHint}
               </div>
             )}
           </div>
@@ -433,20 +452,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         {activeTab === 'layers' && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <div className={`text-xs font-bold ${subText}`}>แผนที่ฐาน (3d.gistda.or.th Base Map)</div>
+              <div className={`text-xs font-bold ${subText}`}>{t.basemapHeading}</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'satellite', label: 'Satellite' },
-                    { id: 'light', label: 'Light' },
-                    { id: 'cartoon', label: '3D Cartoon' },
+                    { id: 'satellite', label: t.basemapSatellite },
+                    { id: 'light', label: t.basemapLight },
+                    { id: 'cartoon', label: t.basemapCartoon3D },
                   ] as const
                 ).map((bm) => (
                   <button
                     key={bm.id}
                     type="button"
                     onClick={() => onChangeBasemapMode(bm.id)}
-                    className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`py-2 px-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                       basemapMode === bm.id
                         ? 'bg-orange-500 border-orange-500 text-white'
                         : isNightMode
@@ -460,7 +479,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
               {gistdaProject && (
                 <div className={`text-[11px] leading-relaxed ${subText}`}>
-                  เชื่อมต่อ 3d.gistda.or.th · พิกัดโครงการ{' '}
+                  {t.gistdaConnectedPrefix}{' '}
                   <span className="font-mono-tabular">
                     {gistdaProject.viewState?.latitude.toFixed(5)}°N,{' '}
                     {gistdaProject.viewState?.longitude.toFixed(5)}°E
@@ -470,12 +489,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </div>
 
             <div className={`pt-3 border-t ${borderHairline} space-y-2`}>
-              <div className={`text-xs font-bold ${subText}`}>ชั้นข้อมูลบนแผนที่ 3 มิติ</div>
+              <div className={`text-xs font-bold ${subText}`}>{t.mapLayersHeading}</div>
               {[
-                { key: 'showNumbers' as const, label: 'หมายเลขอาคาร (1–11 สีส้ม)' },
-                { key: 'showLabels' as const, label: 'ป้ายชื่ออาคาร (ภาษาไทย)' },
-                { key: 'showBoundary' as const, label: 'แนวรั้วกั้นบริเวณพื้นที่' },
-                { key: 'showRoads' as const, label: 'โครงข่ายถนน 3 มิติทับแผนที่ฐาน' },
+                { key: 'showNumbers' as const, label: t.layerShowNumbers },
+                { key: 'showLabels' as const, label: t.layerShowLabels },
+                { key: 'showBoundary' as const, label: t.layerShowBoundary },
+                { key: 'showRoads' as const, label: t.layerShowRoads },
               ].map((item) => (
                 <label
                   key={item.key}
@@ -503,7 +522,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
             <div className={`pt-3 border-t ${borderHairline} space-y-2`}>
               <div className="flex items-center justify-between">
-                <span className={`text-xs font-bold ${subText}`}>โซนพื้นที่ (Zone A–E)</span>
+                <span className={`text-xs font-bold ${subText}`}>{t.zonesHeading}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -514,11 +533,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   }
                   className="text-[11px] font-semibold text-orange-500 hover:underline"
                 >
-                  เปิดทั้งหมด
+                  {t.enableAllZones}
                 </button>
               </div>
               {ZONES.map((z) => {
                 const active = layers.activeZones[z.id];
+                const zt = getZoneText(z, lang);
                 return (
                   <label
                     key={z.id}
@@ -548,10 +568,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                           className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
                           style={{ backgroundColor: z.color }}
                         />
-                        <span className="truncate">{z.nameTh}</span>
+                        <span className="truncate">{zt.name}</span>
                       </div>
                       <p className={`text-[11px] mt-0.5 leading-relaxed ${subText}`}>
-                        {z.description}
+                        {zt.description}
                       </p>
                     </div>
                   </label>
@@ -562,9 +582,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         )}
       </div>
 
-      {/* Footer note per Section 4 */}
+      {/* Footer note */}
       <div className={`px-3.5 py-2 border-t ${borderHairline} text-[11px] ${subText}`}>
-        ฐานแผนที่จาก 3d.gistda.or.th · แบบจำลองอาคาร 3 มิติอ้างอิงจากภาพถ่ายทางอากาศ
+        {t.sidebarFooter}
       </div>
     </aside>
   );

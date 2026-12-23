@@ -12,9 +12,11 @@ import {
   Sun,
   Sunset,
 } from 'lucide-react';
-import { BasemapMode, CameraMode, UserLocationState } from '../types/map';
+import { formatTimeLabel, UI_TEXT } from '../i18n/translations';
+import { BasemapMode, CameraMode, Language, UserLocationState } from '../types/map';
 
 interface RightControlsProps {
+  lang: Language;
   timeOfDay: number;
   onChangeTimeOfDay: (hour: number) => void;
   basemapMode: BasemapMode;
@@ -29,22 +31,8 @@ interface RightControlsProps {
   isNightMode: boolean;
 }
 
-function formatTimeLabel(hour: number): string {
-  const h = Math.floor(hour) % 24;
-  const m = Math.round((hour - Math.floor(hour)) * 60);
-  const hh = String(h).padStart(2, '0');
-  const mm = String(m === 60 ? 0 : m).padStart(2, '0');
-  return `${hh}:${mm} น.`;
-}
-
-function getPeriodLabel(hour: number): string {
-  if (hour < 8) return 'ยามเช้า';
-  if (hour < 16.5) return 'กลางวัน';
-  if (hour < 19.2) return 'พลบค่ำ';
-  return 'กลางคืน (เปิดไฟอาคารและถนน)';
-}
-
 export const RightControls: React.FC<RightControlsProps> = ({
+  lang,
   timeOfDay,
   onChangeTimeOfDay,
   basemapMode,
@@ -58,18 +46,30 @@ export const RightControls: React.FC<RightControlsProps> = ({
   onRequestLocation,
   isNightMode,
 }) => {
+  const t = UI_TEXT[lang];
   const cardBg = isNightMode
     ? 'bg-slate-900/95 text-slate-100 border-slate-700'
     : 'bg-white/95 text-slate-900 border-slate-200';
   const subText = isNightMode ? 'text-slate-400' : 'text-slate-500';
   const btnHover = isNightMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100';
 
+  const getPeriodLabel = (hour: number): string => {
+    if (hour < 8) return t.periodMorning;
+    if (hour < 16.5) return t.periodDay;
+    if (hour < 19.2) return t.periodDusk;
+    return t.periodNight;
+  };
+
+  const locationMessage = userLocation.messageKey
+    ? t.locMessages[userLocation.messageKey]
+    : userLocation.messageTh;
+
   return (
-    <div className="fixed top-3 right-3 z-20 flex flex-col items-end gap-2.5 max-w-[230px]">
+    <div className="fixed top-3 right-3 z-20 flex flex-col items-end gap-2.5 max-w-[235px]">
       {/* Compass Rose synced to Camera Azimuth (North = Top of SKP Plan) */}
       <div
         className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border shadow-lg ${cardBg}`}
-        title="ทิศเหนือ (North) ยึดตามด้านบนของแผนผัง SKP"
+        title={t.compassTitle}
       >
         <div
           className="relative w-8 h-8 rounded-full border border-slate-400/40 flex items-center justify-center shrink-0"
@@ -79,7 +79,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           <Compass className="w-5 h-5 text-orange-500" />
         </div>
         <div className="text-left leading-tight">
-          <div className="text-[11px] font-bold">ทิศเหนือ (N)</div>
+          <div className="text-[11px] font-bold">{t.compassLabel}</div>
           <div className={`text-[10px] font-mono-tabular ${subText}`}>
             {((compassAngleDeg % 360) + 360) % 360}°
           </div>
@@ -97,13 +97,17 @@ export const RightControls: React.FC<RightControlsProps> = ({
             ) : (
               <Sun className="w-4 h-4 text-amber-500" />
             )}
-            <span>เวลา กลางวัน/กลางคืน</span>
+            <span>{t.timeHeading}</span>
           </div>
         </div>
 
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-bold font-mono-tabular">{formatTimeLabel(timeOfDay)}</span>
-          <span className={`text-[10px] ${subText}`}>{getPeriodLabel(timeOfDay)}</span>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-bold font-mono-tabular whitespace-nowrap">
+            {formatTimeLabel(timeOfDay, lang)}
+          </span>
+          <span className={`text-[10px] text-right truncate ${subText}`}>
+            {getPeriodLabel(timeOfDay)}
+          </span>
         </div>
 
         <input
@@ -113,20 +117,20 @@ export const RightControls: React.FC<RightControlsProps> = ({
           step={0.25}
           value={timeOfDay}
           onChange={(e) => onChangeTimeOfDay(parseFloat(e.target.value))}
-          aria-label="ปรับเวลา กลางวัน และกลางคืน"
+          aria-label={t.timeSliderAria}
           className="skp-slider w-full h-2 rounded-full bg-gradient-to-r from-amber-300 via-sky-400 via-60% to-indigo-950"
         />
 
         <div className="grid grid-cols-3 gap-1">
           {[
-            { label: 'กลางวัน', hour: 13.0 },
-            { label: 'เย็น', hour: 18.0 },
-            { label: 'กลางคืน', hour: 21.5 },
+            { label: t.presetDay, hour: 13.0 },
+            { label: t.presetDusk, hour: 18.0 },
+            { label: t.presetNight, hour: 21.5 },
           ].map((preset) => {
             const active = Math.abs(timeOfDay - preset.hour) < 0.8;
             return (
               <button
-                key={preset.label}
+                key={preset.hour}
                 type="button"
                 onClick={() => onChangeTimeOfDay(preset.hour)}
                 className={`py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
@@ -148,15 +152,15 @@ export const RightControls: React.FC<RightControlsProps> = ({
       <div className={`w-full p-2.5 rounded-2xl border shadow-xl space-y-2 ${cardBg}`}>
         <div className={`flex items-center gap-1.5 text-[11px] font-bold px-0.5 ${subText}`}>
           <Eye className="w-3.5 h-3.5" />
-          <span>มุมมองกล้อง 3 มิติ</span>
+          <span>{t.cameraHeading}</span>
         </div>
 
         <div className="grid grid-cols-3 gap-1">
           {(
             [
-              { id: 'birdseye', label: 'มุมเฉียง' },
-              { id: 'top', label: 'Top View' },
-              { id: 'ground', label: 'ระดับสายตา' },
+              { id: 'birdseye', label: t.camBirdseye },
+              { id: 'top', label: t.camTop },
+              { id: 'ground', label: t.camGround },
             ] as const
           ).map((mode) => (
             <button
@@ -185,8 +189,8 @@ export const RightControls: React.FC<RightControlsProps> = ({
             className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
-            title="ซูมเข้า"
-            aria-label="ซูมเข้า"
+            title={t.zoomInTitle}
+            aria-label={t.zoomInTitle}
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -196,8 +200,8 @@ export const RightControls: React.FC<RightControlsProps> = ({
             className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
-            title="ซูมออก"
-            aria-label="ซูมออก"
+            title={t.zoomOutTitle}
+            aria-label={t.zoomOutTitle}
           >
             <Minus className="w-4 h-4" />
           </button>
@@ -207,8 +211,8 @@ export const RightControls: React.FC<RightControlsProps> = ({
             className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
-            title="รีเซ็ตมุมมองภาพรวม"
-            aria-label="รีเซ็ตมุมมองภาพรวม"
+            title={t.resetViewTitle}
+            aria-label={t.resetViewTitle}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -219,14 +223,14 @@ export const RightControls: React.FC<RightControlsProps> = ({
       <div className={`w-full p-2.5 rounded-2xl border shadow-xl space-y-2 ${cardBg}`}>
         <div className={`flex items-center gap-1.5 text-[11px] font-bold px-0.5 ${subText}`}>
           <MapIcon className="w-3.5 h-3.5" />
-          <span>แผนที่ฐาน (3d.gistda.or.th)</span>
+          <span>{t.basemapRightHeading}</span>
         </div>
         <div className="grid grid-cols-3 gap-1">
           {(
             [
-              { id: 'satellite', label: 'Satellite' },
-              { id: 'light', label: 'Light' },
-              { id: 'cartoon', label: 'Cartoon' },
+              { id: 'satellite', label: t.basemapSatellite },
+              { id: 'light', label: t.basemapLight },
+              { id: 'cartoon', label: t.basemapCartoonShort },
             ] as const
           ).map((bm) => (
             <button
@@ -262,14 +266,14 @@ export const RightControls: React.FC<RightControlsProps> = ({
         >
           <LocateFixed className="w-3.5 h-3.5 shrink-0" />
           <span className="whitespace-nowrap">
-            {userLocation.status === 'requesting' ? 'กำลังค้นหาตำแหน่ง...' : 'ตำแหน่งปัจจุบัน'}
+            {userLocation.status === 'requesting' ? t.locSearching : t.locCurrent}
           </span>
         </button>
 
-        {userLocation.messageTh && (
+        {locationMessage && (
           <div className={`flex items-start gap-1.5 text-[11px] leading-snug px-1 ${subText}`}>
             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500" />
-            <span>{userLocation.messageTh}</span>
+            <span>{locationMessage}</span>
           </div>
         )}
       </div>
