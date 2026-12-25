@@ -9,8 +9,10 @@ import {
   Moon,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Sun,
   Sunset,
+  X,
 } from 'lucide-react';
 import { formatTimeLabel, UI_TEXT } from '../i18n/translations';
 import { BasemapMode, CameraMode, Language, UserLocationState } from '../types/map';
@@ -29,6 +31,9 @@ interface RightControlsProps {
   userLocation: UserLocationState;
   onRequestLocation: () => void;
   isNightMode: boolean;
+  /** Full settings panel when true; compact icon rail when false. */
+  expanded: boolean;
+  onToggleExpanded: () => void;
 }
 
 export const RightControls: React.FC<RightControlsProps> = ({
@@ -45,6 +50,8 @@ export const RightControls: React.FC<RightControlsProps> = ({
   userLocation,
   onRequestLocation,
   isNightMode,
+  expanded,
+  onToggleExpanded,
 }) => {
   const t = UI_TEXT[lang];
   const cardBg = isNightMode
@@ -64,26 +71,109 @@ export const RightControls: React.FC<RightControlsProps> = ({
     ? t.locMessages[userLocation.messageKey]
     : userLocation.messageTh;
 
-  return (
-    <div className="fixed top-3 right-3 z-20 flex flex-col items-end gap-2.5 max-w-[235px]">
-      {/* Compass Rose synced to Camera Azimuth (North = Top of SKP Plan) */}
-      <div
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border shadow-lg ${cardBg}`}
-        title={t.compassTitle}
-      >
+  const compassDial = (
+    <div
+      className="relative w-8 h-8 rounded-full border border-slate-400/40 flex items-center justify-center shrink-0"
+      style={{ transform: `rotate(${-compassAngleDeg}deg)` }}
+    >
+      <span className="absolute -top-1 text-[9px] font-bold text-red-500">N</span>
+      <Compass className="w-5 h-5 text-orange-500" />
+    </div>
+  );
+
+  const railBtn = `flex items-center justify-center w-11 h-11 transition-colors ${btnHover}`;
+  const railDivider = isNightMode ? 'divide-slate-700' : 'divide-slate-200';
+
+  // Phones / tablets: compact icon rail that leaves the map visible
+  if (!expanded) {
+    return (
+      <div className="fixed top-1 right-1 z-20 p-2 flex flex-col items-end gap-2 max-h-dvh overflow-y-auto skp-scroll">
         <div
-          className="relative w-8 h-8 rounded-full border border-slate-400/40 flex items-center justify-center shrink-0"
-          style={{ transform: `rotate(${-compassAngleDeg}deg)` }}
+          className={`flex items-center justify-center w-11 h-11 rounded-xl border shadow-lg ${cardBg}`}
+          title={t.compassTitle}
+          aria-label={t.compassTitle}
+          role="img"
         >
-          <span className="absolute -top-1 text-[9px] font-bold text-red-500">N</span>
-          <Compass className="w-5 h-5 text-orange-500" />
+          {compassDial}
         </div>
-        <div className="text-left leading-tight">
-          <div className="text-[11px] font-bold">{t.compassLabel}</div>
-          <div className={`text-[10px] font-mono-tabular ${subText}`}>
-            {((compassAngleDeg % 360) + 360) % 360}°
+
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          className={`flex items-center justify-center w-11 h-11 rounded-xl border shadow-lg transition-colors ${cardBg} hover:border-orange-500`}
+          title={t.controlsShowTitle}
+          aria-label={t.controlsShowTitle}
+          aria-expanded={false}
+        >
+          <SlidersHorizontal className="w-4.5 h-4.5 text-orange-500" />
+        </button>
+
+        <div className={`flex flex-col rounded-xl border shadow-lg overflow-hidden divide-y ${railDivider} ${cardBg}`}>
+          <button type="button" onClick={() => onZoom(0.75)} className={railBtn} title={t.zoomInTitle} aria-label={t.zoomInTitle}>
+            <Plus className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => onZoom(1.3)} className={railBtn} title={t.zoomOutTitle} aria-label={t.zoomOutTitle}>
+            <Minus className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={onResetView} className={railBtn} title={t.resetViewTitle} aria-label={t.resetViewTitle}>
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onRequestLocation}
+          className={`flex items-center justify-center w-11 h-11 rounded-xl shadow-lg transition-colors ${
+            userLocation.status === 'inside'
+              ? 'bg-cyan-600 text-white'
+              : 'bg-slate-800 text-white hover:bg-slate-700'
+          }`}
+          title={userLocation.status === 'requesting' ? t.locSearching : t.locCurrent}
+          aria-label={userLocation.status === 'requesting' ? t.locSearching : t.locCurrent}
+        >
+          <LocateFixed className={`w-4 h-4 ${userLocation.status === 'requesting' ? 'animate-pulse' : ''}`} />
+        </button>
+
+        {locationMessage && (
+          <div
+            className={`flex items-start gap-1.5 max-w-[200px] p-2 rounded-xl border shadow-lg text-[11px] leading-snug ${cardBg}`}
+            role="status"
+          >
+            <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500" />
+            <span>{locationMessage}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    // On phones, start below the menu/language row so it stays reachable
+    <div className="fixed top-[52px] sm:top-1 right-1 z-30 p-2 flex flex-col items-end gap-2.5 w-[min(251px,100vw)] max-h-[calc(100dvh-52px)] sm:max-h-dvh overflow-y-auto skp-scroll">
+      {/* Compass Rose synced to Camera Azimuth (North = Top of SKP Plan) + collapse */}
+      <div className="flex items-center gap-2">
+        <div
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border shadow-lg ${cardBg}`}
+          title={t.compassTitle}
+        >
+          {compassDial}
+          <div className="text-left leading-tight">
+            <div className="text-[11px] font-bold">{t.compassLabel}</div>
+            <div className={`text-[10px] font-mono-tabular ${subText}`}>
+              {((compassAngleDeg % 360) + 360) % 360}°
+            </div>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          className={`flex items-center justify-center w-11 h-11 rounded-xl border shadow-lg transition-colors shrink-0 ${cardBg} hover:border-orange-500`}
+          title={t.controlsHideTitle}
+          aria-label={t.controlsHideTitle}
+          aria-expanded={true}
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Day / Night Time Control Slider */}

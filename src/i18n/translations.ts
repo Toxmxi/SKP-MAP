@@ -56,6 +56,8 @@ export interface UiStrings {
   zoomInTitle: string;
   zoomOutTitle: string;
   resetViewTitle: string;
+  controlsShowTitle: string;
+  controlsHideTitle: string;
   basemapRightHeading: string;
   locSearching: string;
   locCurrent: string;
@@ -145,6 +147,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: 'ซูมเข้า',
     zoomOutTitle: 'ซูมออก',
     resetViewTitle: 'รีเซ็ตมุมมองภาพรวม',
+    controlsShowTitle: 'เปิดการตั้งค่าแผนที่',
+    controlsHideTitle: 'ปิดการตั้งค่าแผนที่',
     basemapRightHeading: 'แผนที่ฐาน (3d.gistda.or.th)',
     locSearching: 'กำลังค้นหาตำแหน่ง...',
     locCurrent: 'ตำแหน่งปัจจุบัน',
@@ -233,6 +237,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: 'Zoom in',
     zoomOutTitle: 'Zoom out',
     resetViewTitle: 'Reset overview camera',
+    controlsShowTitle: 'Open map settings',
+    controlsHideTitle: 'Close map settings',
     basemapRightHeading: 'Base Map (3d.gistda.or.th)',
     locSearching: 'Locating...',
     locCurrent: 'Current Location',
@@ -319,6 +325,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: '放大',
     zoomOutTitle: '缩小',
     resetViewTitle: '重置全景视角',
+    controlsShowTitle: '打开地图设置',
+    controlsHideTitle: '关闭地图设置',
     basemapRightHeading: '底图 (3d.gistda.or.th)',
     locSearching: '正在定位...',
     locCurrent: '当前位置',

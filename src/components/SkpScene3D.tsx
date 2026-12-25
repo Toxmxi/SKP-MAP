@@ -794,11 +794,11 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
               }}
               type="button"
               onClick={() => onSelectBuilding(b.id)}
-              className={`absolute top-0 left-0 flex items-center gap-1.5 rounded-lg transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+              className={`absolute top-0 left-0 flex items-center gap-1 sm:gap-1.5 rounded-lg transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                 layers.showLabels
                   ? isSelected
-                    ? 'bg-slate-900 text-white px-2.5 py-1 shadow-xl border border-orange-400'
-                    : 'bg-white/95 text-slate-900 px-2 py-1 shadow-md border border-slate-300/80 hover:border-orange-500'
+                    ? 'bg-slate-900 text-white px-1.5 py-0.5 sm:px-2.5 sm:py-1 shadow-xl border border-orange-400'
+                    : 'bg-white/95 text-slate-900 px-1.5 py-0.5 sm:px-2 sm:py-1 shadow-md border border-slate-300/80 hover:border-orange-500'
                   : 'bg-transparent p-0'
               }`}
               style={{ opacity: 0, willChange: 'transform' }}
@@ -806,7 +806,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
             >
               {layers.showNumbers && (
                 <span
-                  className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white shrink-0 font-mono-tabular ${
+                  className={`inline-flex items-center justify-center w-5 h-5 text-[10px] sm:w-6 sm:h-6 sm:text-xs font-bold text-white shrink-0 font-mono-tabular ${
                     isSelected ? 'scale-110' : ''
                   }`}
                   style={{
@@ -819,7 +819,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
                 </span>
               )}
               {layers.showLabels && (
-                <span className="text-xs font-semibold whitespace-nowrap leading-tight">
+                <span className="text-[10px] sm:text-xs font-semibold whitespace-nowrap leading-tight">
                   {bt.name}
                 </span>
               )}

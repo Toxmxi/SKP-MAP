@@ -10,6 +10,8 @@ interface BuildingDetailModalProps {
   onRouteHere: (building: BuildingInfo) => void;
   onGroundViewHere: () => void;
   isNightMode: boolean;
+  /** Whether the full right-hand settings panel is open (card moves left of it). */
+  controlsExpanded: boolean;
 }
 
 export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
@@ -19,6 +21,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
   onRouteHere,
   onGroundViewHere,
   isNightMode,
+  controlsExpanded,
 }) => {
   if (!building) return null;
 
@@ -34,7 +37,9 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
 
   return (
     <div
-      className={`fixed bottom-4 left-1/2 -translate-x-1/2 lg:left-auto lg:right-4 lg:translate-x-0 z-20 w-[min(420px,calc(100vw-24px))] rounded-2xl border shadow-2xl p-4 space-y-3 transition-colors ${cardBg}`}
+      className={`fixed z-20 left-1/2 -translate-x-1/2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] w-[min(420px,calc(100vw-24px))] max-h-[60dvh] overflow-y-auto skp-scroll rounded-2xl border shadow-2xl p-4 space-y-3 transition-colors ${cardBg} md:left-auto md:translate-x-0 md:right-[76px] md:bottom-4 md:w-[min(400px,calc(100vw-448px))] md:max-h-[calc(100dvh-32px)] ${
+        controlsExpanded ? 'lg:right-[263px] lg:w-[min(400px,calc(100vw-647px))]' : ''
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">

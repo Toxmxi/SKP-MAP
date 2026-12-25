@@ -5,6 +5,13 @@ import { RightControls } from './components/RightControls';
 import { SkpScene3D } from './components/SkpScene3D';
 import { BUILDINGS, computeRoute } from './data/skpData';
 import { UI_TEXT } from './i18n/translations';
+import {
+  matchesMediaQuery,
+  MQ_BELOW_MD,
+  MQ_MOBILE,
+  MQ_ROOMY,
+  useMediaQuery,
+} from './hooks/useMediaQuery';
 import { isInsideSkpWorld, latLngToWorld } from './three/gistdaBasemap';
 import {
   BasemapMode,
@@ -30,8 +37,12 @@ function getInitialLanguage(): Language {
 
 export default function App() {
   const [lang, setLang] = useState<Language>(getInitialLanguage);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  const isMobile = useMediaQuery(MQ_MOBILE);
+  const isBelowMd = useMediaQuery(MQ_BELOW_MD);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => !matchesMediaQuery(MQ_BELOW_MD));
+  // Full map-settings panel on roomy screens; icon-only rail on phones and tablets
+  const [controlsExpanded, setControlsExpanded] = useState<boolean>(() =>
+    matchesMediaQuery(MQ_ROOMY),
   );
   const [activeTab, setActiveTab] = useState<'buildings' | 'routing' | 'layers'>('buildings');
   const [selectedBuildingId, setSelectedBuildingId] = useState<number | null>(null);
@@ -104,13 +115,35 @@ export default function App() {
     return computeRoute(routeFrom, routeTo, lang);
   }, [routeFrom, routeTo, lang]);
 
-  const handleSelectBuilding = useCallback((id: number | null) => {
-    setSelectedBuildingId(id);
-    if (id !== null) {
-      setCameraMode((prev) => (prev === 'top' ? 'top' : 'birdseye'));
-      setCameraTrigger((t) => t + 1);
-    }
-  }, []);
+  const handleSelectBuilding = useCallback(
+    (id: number | null) => {
+      setSelectedBuildingId(id);
+      if (id !== null) {
+        setCameraMode((prev) => (prev === 'top' ? 'top' : 'birdseye'));
+        setCameraTrigger((t) => t + 1);
+        // On narrow screens, get the menu and settings out of the way so the
+        // building and its detail card are visible.
+        if (isBelowMd) {
+          setSidebarOpen(false);
+          setControlsExpanded(false);
+        }
+      }
+    },
+    [isBelowMd],
+  );
+
+  // Menu and settings panel would cover each other on narrow screens: one at a time.
+  const handleToggleSidebar = useCallback(() => {
+    const next = !sidebarOpen;
+    setSidebarOpen(next);
+    if (next && isBelowMd) setControlsExpanded(false);
+  }, [sidebarOpen, isBelowMd]);
+
+  const handleToggleControls = useCallback(() => {
+    const next = !controlsExpanded;
+    setControlsExpanded(next);
+    if (next && isBelowMd) setSidebarOpen(false);
+  }, [controlsExpanded, isBelowMd]);
 
   const handleSelectCameraMode = useCallback((mode: CameraMode) => {
     setCameraMode(mode);
@@ -131,6 +164,7 @@ export default function App() {
     setRouteTo(building.routeNodeId);
     setActiveTab('routing');
     setSidebarOpen(true);
+    if (matchesMediaQuery(MQ_BELOW_MD)) setControlsExpanded(false);
   }, []);
 
   const handleRequestLocation = useCallback(() => {
@@ -172,7 +206,7 @@ export default function App() {
   }, []);
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden">
+    <main className="relative w-screen h-dvh overflow-hidden">
       {/* Full-Screen 3D Interactive Map Viewport */}
       <SkpScene3D
         lang={lang}
@@ -194,7 +228,7 @@ export default function App() {
         lang={lang}
         onChangeLang={setLang}
         isOpen={sidebarOpen}
-        onToggleOpen={() => setSidebarOpen((o) => !o)}
+        onToggleOpen={handleToggleSidebar}
         selectedBuildingId={selectedBuildingId}
         onSelectBuilding={handleSelectBuilding}
         layers={layers}
@@ -228,16 +262,20 @@ export default function App() {
         userLocation={userLocation}
         onRequestLocation={handleRequestLocation}
         isNightMode={isNightMode}
+        expanded={controlsExpanded}
+        onToggleExpanded={handleToggleControls}
       />
 
       {/* Selected Building Detail Card */}
       <BuildingDetailModal
         lang={lang}
-        building={selectedBuilding}
+        // The mobile menu is a bottom sheet that would sit on top of the card
+        building={isMobile && sidebarOpen ? null : selectedBuilding}
         onClose={() => setSelectedBuildingId(null)}
         onRouteHere={handleRouteToBuilding}
         onGroundViewHere={() => handleSelectCameraMode('ground')}
         isNightMode={isNightMode}
+        controlsExpanded={controlsExpanded}
       />
     </main>
   );

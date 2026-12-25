@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -102,7 +103,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   if (!isOpen) {
     return (
-      <div className="fixed top-4 left-4 z-20 flex items-center gap-2 flex-wrap max-w-[calc(100vw-260px)]">
+      <div className="fixed top-3 left-3 z-20 flex items-center gap-2 flex-wrap max-w-[calc(100vw-88px)]">
         <button
           type="button"
           onClick={onToggleOpen}
@@ -118,7 +119,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           >
             SKP
           </span>
-          <span className="whitespace-nowrap">{t.openMenuLabel}</span>
+          <span className="whitespace-nowrap max-[379px]:sr-only">{t.openMenuLabel}</span>
           <ChevronRight className="w-4 h-4 text-orange-500" />
         </button>
         <div className={`p-1 rounded-xl border shadow-lg ${panelBg}`}>
@@ -130,10 +131,15 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   return (
     <aside
-      className={`fixed top-3 left-3 bottom-3 w-[320px] sm:w-[348px] max-w-[calc(100vw-24px)] z-20 flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-colors duration-200 ${panelBg}`}
+      className={`fixed z-30 flex flex-col border shadow-2xl overflow-hidden transition-colors duration-200 ${panelBg} inset-x-0 bottom-0 h-[78dvh] rounded-t-2xl border-b-0 sm:z-20 sm:inset-x-auto sm:top-3 sm:left-3 sm:bottom-3 sm:h-auto sm:w-[320px] md:w-[348px] sm:max-w-[calc(100vw-84px)] sm:rounded-2xl sm:border-b`}
     >
+      {/* Grab handle: shows the panel is a bottom sheet on phones */}
+      <div className="sm:hidden flex justify-center pt-2" aria-hidden="true">
+        <span className={`block w-10 h-1.5 rounded-full ${isNightMode ? 'bg-slate-700' : 'bg-slate-300'}`} />
+      </div>
+
       {/* Header */}
-      <div className={`px-4 pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
+      <div className={`px-4 pt-2 sm:pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-sm font-bold leading-snug tracking-tight">
@@ -154,7 +160,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             title={t.collapseMenuTitle}
             aria-label={t.collapseMenuTitle}
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronDown className="w-4 h-4 sm:hidden" />
+            <ChevronLeft className="w-4 h-4 hidden sm:block" />
           </button>
         </div>
 
@@ -583,7 +590,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       </div>
 
       {/* Footer note */}
-      <div className={`px-3.5 py-2 border-t ${borderHairline} text-[11px] ${subText}`}>
+      <div className={`px-3.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t ${borderHairline} text-[11px] ${subText}`}>
         {t.sidebarFooter}
       </div>
     </aside>
