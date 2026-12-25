@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { MQ_MOBILE, useMediaQuery } from '../hooks/useMediaQuery';
 import {
   Building2,
   ChevronDown,
@@ -101,6 +102,79 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const subText = isNightMode ? 'text-slate-400' : 'text-slate-500';
   const borderHairline = isNightMode ? 'border-slate-800' : 'border-slate-200';
 
+  // ---- Phone bottom sheet: drag the top area to resize / close ----
+  const isMobile = useMediaQuery(MQ_MOBILE);
+  const [sheetFull, setSheetFull] = useState(false);
+  const [dragDy, setDragDy] = useState<number | null>(null);
+  const dragRef = useRef<{ startY: number; startT: number; moved: boolean } | null>(null);
+  const justDraggedRef = useRef(false);
+
+  const SHEET_HALF = '70dvh';
+  const SHEET_FULL = 'calc(100dvh - 12px)';
+
+  const onSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isMobile || e.button !== 0) return;
+    // Let real controls in the header (close, language) work normally
+    const target = e.target as HTMLElement;
+    if (target.closest('button:not([data-sheet-handle]), input, select, a')) return;
+    dragRef.current = { startY: e.clientY, startT: performance.now(), moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.abs(dy) < 6) return; // ignore jitter so taps stay taps
+    d.moved = true;
+    setDragDy(dy);
+  };
+
+  const onSheetPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (!d || !d.moved) {
+      setDragDy(null);
+      return;
+    }
+    const dy = e.clientY - d.startY;
+    const velocity = dy / Math.max(1, performance.now() - d.startT); // px per ms
+    justDraggedRef.current = true;
+    setTimeout(() => {
+      justDraggedRef.current = false;
+    }, 0);
+    setDragDy(null);
+
+    const flingDown = velocity > 0.5 && dy > 20;
+    const flingUp = velocity < -0.5 && dy < -20;
+    if (dy > 90 || flingDown) {
+      // Full -> half; half (or a long pull from full) -> close
+      if (sheetFull && dy < window.innerHeight * 0.45) setSheetFull(false);
+      else {
+        setSheetFull(false);
+        onToggleOpen();
+      }
+    } else if (dy < -60 || flingUp) {
+      setSheetFull(true);
+    }
+  };
+
+  const sheetStyle: React.CSSProperties | undefined = isMobile
+    ? {
+        height:
+          dragDy !== null
+            ? `calc(${sheetFull ? SHEET_FULL : SHEET_HALF} - ${dragDy}px)`
+            : sheetFull
+              ? SHEET_FULL
+              : SHEET_HALF,
+        maxHeight: SHEET_FULL,
+        transition: dragDy !== null ? 'none' : 'height 220ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      }
+    : undefined;
+
   if (!isOpen) {
     return (
       <div className="fixed top-3 left-3 z-20 flex items-center gap-2 flex-wrap max-w-[calc(100vw-88px)]">
@@ -131,17 +205,35 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   return (
     <aside
-      className={`fixed z-30 flex flex-col border shadow-2xl overflow-hidden transition-colors duration-200 ${panelBg} inset-x-0 bottom-0 h-[78dvh] rounded-t-2xl border-b-0 sm:z-20 sm:inset-x-auto sm:top-3 sm:left-3 sm:bottom-3 sm:h-auto sm:w-[320px] md:w-[348px] sm:max-w-[calc(100vw-84px)] sm:rounded-2xl sm:border-b`}
+      className={`fixed z-30 flex flex-col border shadow-2xl overflow-hidden transition-colors duration-200 ${panelBg} inset-x-0 bottom-0 min-h-[120px] rounded-t-2xl border-b-0 sm:z-20 sm:inset-x-auto sm:top-3 sm:left-3 sm:bottom-3 sm:min-h-0 sm:w-[320px] md:w-[348px] sm:max-w-[calc(100vw-84px)] sm:rounded-2xl sm:border-b`}
+      style={sheetStyle}
     >
-      {/* Grab handle: shows the panel is a bottom sheet on phones */}
-      <div className="sm:hidden flex justify-center pt-2" aria-hidden="true">
-        <span className={`block w-10 h-1.5 rounded-full ${isNightMode ? 'bg-slate-700' : 'bg-slate-300'}`} />
-      </div>
+      {/* Drag area (handle + header): on phones, drag up to expand, down to shrink/close */}
+      <div
+        className="touch-none sm:touch-auto select-none sm:select-text"
+        onPointerDown={onSheetPointerDown}
+        onPointerMove={onSheetPointerMove}
+        onPointerUp={onSheetPointerEnd}
+        onPointerCancel={onSheetPointerEnd}
+      >
+      <button
+        type="button"
+        data-sheet-handle
+        onClick={() => {
+          if (!justDraggedRef.current) setSheetFull((f) => !f);
+        }}
+        className="sm:hidden w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing"
+        aria-label={sheetFull ? t.sheetShrinkAria : t.sheetExpandAria}
+        aria-expanded={sheetFull}
+      >
+        <span className={`block w-12 h-1.5 rounded-full ${isNightMode ? 'bg-slate-600' : 'bg-slate-300'}`} />
+      </button>
 
       {/* Header */}
-      <div className={`px-4 pt-2 sm:pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
+      <div className={`px-4 pt-1 sm:pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
+        {/* Phones: close button on the left, title + language on the right */}
+        <div className="flex items-start justify-between gap-2 max-sm:flex-row-reverse">
+          <div className="min-w-0 max-sm:text-right">
             <h1 className="text-sm font-bold leading-snug tracking-tight">
               {t.appTitle}
             </h1>
@@ -165,9 +257,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 max-sm:justify-end">
           <LanguageSwitcher lang={lang} onChangeLang={onChangeLang} isNightMode={isNightMode} />
         </div>
+      </div>
       </div>
 
       {/* Navigation Tabs */}

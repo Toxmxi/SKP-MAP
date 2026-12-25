@@ -7,6 +7,8 @@ export interface UiStrings {
   openMenuLabel: string;
   openMenuAria: string;
   collapseMenuTitle: string;
+  sheetExpandAria: string;
+  sheetShrinkAria: string;
   tabBuildings: string;
   tabRouting: string;
   tabLayers: string;
@@ -97,6 +99,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     openMenuLabel: 'เมนูอาคารและนำทาง',
     openMenuAria: 'เปิดเมนูสำรวจอาคาร SKP',
     collapseMenuTitle: 'พับเมนูด้านซ้าย',
+    sheetExpandAria: 'ขยายเมนูเต็มจอ (ลากขึ้นหรือแตะ)',
+    sheetShrinkAria: 'ย่อเมนู (ลากลงหรือแตะ)',
     tabBuildings: 'อาคาร 1–11',
     tabRouting: 'นำทาง / รปภ.',
     tabLayers: 'โซนและชั้นข้อมูล',
@@ -188,6 +192,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     openMenuLabel: 'Buildings & Navigation',
     openMenuAria: 'Open SKP building explorer menu',
     collapseMenuTitle: 'Collapse left menu',
+    sheetExpandAria: 'Expand menu to full screen (drag up or tap)',
+    sheetShrinkAria: 'Shrink menu (drag down or tap)',
     tabBuildings: 'Buildings',
     tabRouting: 'Routing',
     tabLayers: 'Layers',
@@ -279,6 +285,8 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     openMenuLabel: '建筑与导航菜单',
     openMenuAria: '打开 SKP 建筑浏览菜单',
     collapseMenuTitle: '收起左侧菜单',
+    sheetExpandAria: '展开菜单至全屏（上拉或点击）',
+    sheetShrinkAria: '缩小菜单（下拉或点击）',
     tabBuildings: '建筑 1–11',
     tabRouting: '导航 / 安保',
     tabLayers: '区域与图层',
