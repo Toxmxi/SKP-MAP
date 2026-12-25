@@ -23,6 +23,8 @@ interface RightControlsProps {
   onChangeTimeOfDay: (hour: number) => void;
   basemapMode: BasemapMode;
   onChangeBasemapMode: (mode: BasemapMode) => void;
+  /** False when the GISTDA tile proxy is missing (static hosting): Satellite/Light off. */
+  basemapAvailable: boolean;
   cameraMode: CameraMode;
   onSelectCameraMode: (mode: CameraMode) => void;
   onResetView: () => void;
@@ -44,6 +46,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
   onChangeTimeOfDay,
   basemapMode,
   onChangeBasemapMode,
+  basemapAvailable,
   cameraMode,
   onSelectCameraMode,
   onResetView,
@@ -334,7 +337,9 @@ export const RightControls: React.FC<RightControlsProps> = ({
               key={bm.id}
               type="button"
               onClick={() => onChangeBasemapMode(bm.id)}
-              className={`py-1.5 px-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-9 pointer-coarse:min-h-11 ${
+              disabled={!basemapAvailable && bm.id !== 'cartoon'}
+              title={!basemapAvailable && bm.id !== 'cartoon' ? t.basemapUnavailableNote : undefined}
+              className={`py-1.5 px-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-9 pointer-coarse:min-h-11 disabled:opacity-40 disabled:cursor-not-allowed ${
                 basemapMode === bm.id
                   ? isNightMode
                     ? 'bg-orange-500 text-white'
@@ -348,6 +353,9 @@ export const RightControls: React.FC<RightControlsProps> = ({
             </button>
           ))}
         </div>
+        {!basemapAvailable && (
+          <p className={`text-xs leading-snug px-0.5 ${subText}`}>{t.basemapUnavailableNote}</p>
+        )}
       </div>
 
       {/* Device Geolocation Button */}

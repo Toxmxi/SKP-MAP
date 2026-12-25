@@ -59,6 +59,7 @@ export interface UiStrings {
   zoomInTitle: string;
   zoomOutTitle: string;
   resetViewTitle: string;
+  basemapUnavailableNote: string;
   controlsShowTitle: string;
   controlsHideTitle: string;
   basemapRightHeading: string;
@@ -153,6 +154,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: 'ซูมเข้า',
     zoomOutTitle: 'ซูมออก',
     resetViewTitle: 'รีเซ็ตมุมมองภาพรวม',
+    basemapUnavailableNote: 'ภาพ Satellite / Light จาก GISTDA ใช้ได้เมื่อเปิดผ่านเซิร์ฟเวอร์ของโครงการเท่านั้น',
     controlsShowTitle: 'เปิดการตั้งค่าแผนที่',
     controlsHideTitle: 'ปิดการตั้งค่าแผนที่',
     basemapRightHeading: 'แผนที่ฐาน (3d.gistda.or.th)',
@@ -246,6 +248,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: 'Zoom in',
     zoomOutTitle: 'Zoom out',
     resetViewTitle: 'Reset overview camera',
+    basemapUnavailableNote: 'GISTDA Satellite / Light imagery is only available when served by the project server',
     controlsShowTitle: 'Open map settings',
     controlsHideTitle: 'Close map settings',
     basemapRightHeading: 'Base Map (3d.gistda.or.th)',
@@ -337,6 +340,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     zoomInTitle: '放大',
     zoomOutTitle: '缩小',
     resetViewTitle: '重置全景视角',
+    basemapUnavailableNote: 'GISTDA 卫星 / 浅色底图仅在通过项目服务器访问时可用',
     controlsShowTitle: '打开地图设置',
     controlsHideTitle: '关闭地图设置',
     basemapRightHeading: '底图 (3d.gistda.or.th)',

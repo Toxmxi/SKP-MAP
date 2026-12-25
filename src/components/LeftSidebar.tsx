@@ -39,6 +39,7 @@ interface LeftSidebarProps {
   onUpdateLayers: (next: LayerVisibility) => void;
   basemapMode: BasemapMode;
   onChangeBasemapMode: (mode: BasemapMode) => void;
+  basemapAvailable: boolean;
   gistdaProject: GistdaProjectMeta | null;
   routeFrom: string;
   routeTo: string;
@@ -62,6 +63,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onUpdateLayers,
   basemapMode,
   onChangeBasemapMode,
+  basemapAvailable,
   gistdaProject,
   routeFrom,
   routeTo,
@@ -264,8 +266,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </button>
         </div>
 
-        {/* Phones: language picker on the right, under where the thumb rests */}
-        <div className="flex items-center justify-between gap-2 max-sm:justify-end">
+        {/* Language picker on the right */}
+        <div className="flex items-center justify-end gap-2">
           <LanguageSwitcher lang={lang} onChangeLang={onChangeLang} isNightMode={isNightMode} />
         </div>
       </div>
@@ -573,7 +575,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     key={bm.id}
                     type="button"
                     onClick={() => onChangeBasemapMode(bm.id)}
-                    className={`py-2 px-1.5 min-h-10 pointer-coarse:min-h-11 rounded-lg text-xs font-semibold border transition-colors ${
+                    disabled={!basemapAvailable && bm.id !== 'cartoon'}
+                    title={!basemapAvailable && bm.id !== 'cartoon' ? t.basemapUnavailableNote : undefined}
+                    className={`py-2 px-1.5 min-h-10 pointer-coarse:min-h-11 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       basemapMode === bm.id
                         ? 'bg-orange-500 border-orange-500 text-white'
                         : isNightMode
@@ -585,6 +589,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   </button>
                 ))}
               </div>
+              {!basemapAvailable && (
+                <div className={`text-xs leading-relaxed ${subText}`}>{t.basemapUnavailableNote}</div>
+              )}
               {gistdaProject && (
                 <div className={`text-xs leading-relaxed ${subText}`}>
                   {t.gistdaConnectedPrefix}{' '}

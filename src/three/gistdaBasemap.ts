@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadGistdaProject } from '../lib/gistdaApi';
 import { BasemapMode } from '../types/map';
 
 // Calibrated affine mapping between Web Mercator z=17 tiles and SKP 3D World Coordinates
@@ -75,8 +76,8 @@ export function createGistdaBasemap(
   const allMaterials: THREE.MeshStandardMaterial[] = [];
   const allGeometries: THREE.BufferGeometry[] = [];
 
-  let currentMode: BasemapMode = initialMode;
   let currentNightFactor = 0;
+  let disposed = false;
 
   const ensureStyleLoaded = (style: 'satellite' | 'light') => {
     if (loadedStyles.has(style)) return;
@@ -84,6 +85,7 @@ export function createGistdaBasemap(
 
     const apiStyle = style === 'satellite' ? 'basemap_latest' : '3d_general_basemap';
     const targetGroup = styleGroups[style];
+    const pendingLoads: Array<() => void> = [];
 
     for (const spec of tileSpecs) {
       const tileScaleZ17 = Math.pow(2, 17 - spec.z);
@@ -117,7 +119,8 @@ export function createGistdaBasemap(
       targetGroup.add(mesh);
 
       const tileUrl = `/api/gistda/tiles/${apiStyle}/${spec.z}/${spec.x}/${spec.y}.png`;
-      loader.load(
+      const loadTile = () =>
+        loader.load(
         tileUrl,
         (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace;
@@ -138,14 +141,21 @@ export function createGistdaBasemap(
           // Keep transparent on transient tile error so fallback ground shows cleanly
         },
       );
+      pendingLoads.push(loadTile);
     }
+
+    // Only request tiles when the server proxy exists (not on static hosts such
+    // as GitHub Pages); otherwise the meshes stay transparent over the ground.
+    void loadGistdaProject().then((project) => {
+      if (disposed || !project) return;
+      pendingLoads.forEach((load) => load());
+    });
   };
 
   group.add(styleGroups.satellite);
   group.add(styleGroups.light);
 
   const setMode = (mode: BasemapMode) => {
-    currentMode = mode;
     if (mode === 'satellite') {
       ensureStyleLoaded('satellite');
       styleGroups.satellite.visible = true;
@@ -178,6 +188,7 @@ export function createGistdaBasemap(
     setMode,
     setNightDimming,
     dispose: () => {
+      disposed = true;
       allTextures.forEach((t) => t.dispose());
       allMaterials.forEach((m) => m.dispose());
       allGeometries.forEach((g) => g.dispose());

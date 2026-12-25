@@ -30,6 +30,8 @@ jobs:
         env:
           # Pages serves the site at /<repo-name>/, so derive the base from the repo
           VITE_BASE: /${{ github.event.repository.name }}/
+          # No server.ts on Pages: skip the /api/gistda proxy (no 404s, Cartoon basemap)
+          VITE_STATIC_HOSTING: "true"
       - name: Add SPA fallback and disable Jekyll
         run: |
           cp dist/index.html dist/404.html

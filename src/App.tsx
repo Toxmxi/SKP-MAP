@@ -5,6 +5,7 @@ import { RightControls } from './components/RightControls';
 import { SkpScene3D } from './components/SkpScene3D';
 import { BUILDINGS, computeRoute } from './data/skpData';
 import { UI_TEXT } from './i18n/translations';
+import { loadGistdaProject, STATIC_HOSTING } from './lib/gistdaApi';
 import {
   matchesMediaQuery,
   MQ_BELOW_MD,
@@ -54,7 +55,12 @@ export default function App() {
   const [compassAngleDeg, setCompassAngleDeg] = useState<number>(0);
 
   // Default to 3d.gistda.or.th Satellite basemap, synced with project metadata API
-  const [basemapMode, setBasemapMode] = useState<BasemapMode>('satellite');
+  // On static hosting (GitHub Pages) there is no tile proxy: start on Cartoon
+  const [basemapMode, setBasemapMode] = useState<BasemapMode>(STATIC_HOSTING ? 'cartoon' : 'satellite');
+  // null = still checking; false = no server proxy, Satellite/Light unavailable
+  const [basemapAvailable, setBasemapAvailable] = useState<boolean | null>(
+    STATIC_HOSTING ? false : null,
+  );
   const [gistdaProject, setGistdaProject] = useState<GistdaProjectMeta | null>(null);
 
   const [layers, setLayers] = useState<LayerVisibility>({
@@ -87,18 +93,20 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/gistda/project')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: GistdaProjectMeta | null) => {
-        if (!active || !data?.ok) return;
-        setGistdaProject(data);
-        if (data.basemap === 'light' || data.basemap === 'satellite') {
-          setBasemapMode(data.basemap);
-        }
-      })
-      .catch(() => {
-        // Keep default satellite basemap if metadata request fails
-      });
+    void loadGistdaProject().then((data) => {
+      if (!active) return;
+      if (!data) {
+        // No server proxy: GISTDA tiles cannot load, fall back to the Cartoon map
+        setBasemapAvailable(false);
+        setBasemapMode('cartoon');
+        return;
+      }
+      setBasemapAvailable(true);
+      setGistdaProject(data);
+      if (data.basemap === 'light' || data.basemap === 'satellite') {
+        setBasemapMode(data.basemap);
+      }
+    });
     return () => {
       active = false;
     };
@@ -238,6 +246,7 @@ export default function App() {
         layers={layers}
         onUpdateLayers={setLayers}
         basemapMode={basemapMode}
+        basemapAvailable={basemapAvailable !== false}
         onChangeBasemapMode={setBasemapMode}
         gistdaProject={gistdaProject}
         routeFrom={routeFrom}
@@ -257,6 +266,7 @@ export default function App() {
         timeOfDay={timeOfDay}
         onChangeTimeOfDay={setTimeOfDay}
         basemapMode={basemapMode}
+        basemapAvailable={basemapAvailable !== false}
         onChangeBasemapMode={setBasemapMode}
         cameraMode={cameraMode}
         onSelectCameraMode={handleSelectCameraMode}
