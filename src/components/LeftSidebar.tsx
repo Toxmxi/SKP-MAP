@@ -240,9 +240,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
       {/* Header */}
       <div className={`px-4 pt-1 sm:pt-3.5 pb-2.5 border-b ${borderHairline} space-y-2.5`}>
-        {/* Phones: close button on the left, title + language on the right */}
-        <div className="flex items-start justify-between gap-2 max-sm:flex-row-reverse">
-          <div className="min-w-0 max-sm:text-right">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <h1 className="text-sm font-bold leading-snug tracking-tight">
               {t.appTitle}
             </h1>
@@ -265,6 +264,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </button>
         </div>
 
+        {/* Phones: language picker on the right, under where the thumb rests */}
         <div className="flex items-center justify-between gap-2 max-sm:justify-end">
           <LanguageSwitcher lang={lang} onChangeLang={onChangeLang} isNightMode={isNightMode} />
         </div>
