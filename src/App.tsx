@@ -49,6 +49,7 @@ export default function App() {
   const [cameraMode, setCameraMode] = useState<CameraMode>('birdseye');
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [zoomDeltaRequest, setZoomDeltaRequest] = useState({ delta: 1, seq: 0 });
+  const [northRequest, setNorthRequest] = useState(0);
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
   const [compassAngleDeg, setCompassAngleDeg] = useState<number>(0);
 
@@ -156,6 +157,8 @@ export default function App() {
     setCameraTrigger((t) => t + 1);
   }, []);
 
+  const handleFaceNorth = useCallback(() => setNorthRequest((n) => n + 1), []);
+
   const handleZoom = useCallback((factor: number) => {
     setZoomDeltaRequest((prev) => ({ delta: factor, seq: prev.seq + 1 }));
   }, []);
@@ -215,6 +218,7 @@ export default function App() {
         cameraMode={cameraMode}
         cameraTrigger={cameraTrigger}
         zoomDeltaRequest={zoomDeltaRequest}
+        northRequest={northRequest}
         timeOfDay={timeOfDay}
         basemapMode={basemapMode}
         layers={layers}
@@ -264,6 +268,7 @@ export default function App() {
         isNightMode={isNightMode}
         expanded={controlsExpanded}
         onToggleExpanded={handleToggleControls}
+        onFaceNorth={handleFaceNorth}
       />
 
       {/* Selected Building Detail Card */}

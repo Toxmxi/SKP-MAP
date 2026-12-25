@@ -25,6 +25,7 @@ interface SkpScene3DProps {
   cameraMode: CameraMode;
   cameraTrigger: number; // incremented when user clicks view preset or zoom controls
   zoomDeltaRequest: { delta: number; seq: number };
+  northRequest: number; // incremented when the compass is clicked: rotate to face north
   timeOfDay: number; // 6.0 to 24.0
   basemapMode: BasemapMode;
   layers: LayerVisibility;
@@ -38,6 +39,8 @@ const _projVec = new THREE.Vector3();
 const _targetCamPos = new THREE.Vector3();
 const _targetLookAt = new THREE.Vector3();
 const _skyColor = new THREE.Color();
+const _northOffset = new THREE.Vector3();
+const _northSph = new THREE.Spherical();
 const _daySky = new THREE.Color(0x87cefa);
 const _sunsetSky = new THREE.Color(0xf97316);
 const _nightSky = new THREE.Color(0x0b1224);
@@ -53,6 +56,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
   cameraMode,
   cameraTrigger,
   zoomDeltaRequest,
+  northRequest,
   timeOfDay,
   basemapMode,
   layers,
@@ -84,6 +88,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
     camera: THREE.PerspectiveCamera;
     controls: OrbitControls;
     flyActive: boolean;
+    northActive: boolean;
     flyPos: THREE.Vector3;
     flyTarget: THREE.Vector3;
     applyTimeOfDay: (hour: number) => void;
@@ -241,7 +246,10 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
 
     controls.addEventListener('start', () => {
       flyActive = false;
-      if (sceneApiRef.current) sceneApiRef.current.flyActive = false;
+      if (sceneApiRef.current) {
+        sceneApiRef.current.flyActive = false;
+        sceneApiRef.current.northActive = false;
+      }
     });
 
     // Raycasting for clicking / hovering 3D buildings
@@ -457,6 +465,7 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       camera,
       controls,
       flyActive,
+      northActive: false,
       flyPos,
       flyTarget,
       applyTimeOfDay,
@@ -584,6 +593,8 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
       // Smooth damped camera fly-to
       const api = sceneApiRef.current;
       if (api && api.flyActive) {
+        // A newer fly-to (zoom, building, preset) wins over an unfinished north turn
+        api.northActive = false;
         const lambda = 5.5;
         camera.position.x = THREE.MathUtils.damp(camera.position.x, api.flyPos.x, lambda, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, api.flyPos.y, lambda, dt);
@@ -598,6 +609,24 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
         ) {
           api.flyActive = false;
         }
+      }
+
+      // Rotate around the target to face north (azimuth 0), keeping distance
+      // and tilt. Interpolating the angle (not the position) avoids cutting
+      // through the target on large turns, and damping toward 0 in (-PI, PI]
+      // always takes the shorter way round.
+      if (api && api.northActive) {
+        _northOffset.subVectors(camera.position, controls.target);
+        _northSph.setFromVector3(_northOffset);
+        const nextTheta = THREE.MathUtils.damp(_northSph.theta, 0, 6, dt);
+        if (Math.abs(nextTheta) < 0.002) {
+          _northSph.theta = 0;
+          api.northActive = false;
+        } else {
+          _northSph.theta = nextTheta;
+        }
+        _northOffset.setFromSpherical(_northSph);
+        camera.position.copy(controls.target).add(_northOffset);
       }
 
       controls.update();
@@ -730,6 +759,14 @@ export const SkpScene3D: React.FC<SkpScene3DProps> = ({
     api.flyTarget.copy(_targetLookAt);
     api.flyActive = true;
   }, [selectedBuildingId, cameraMode, cameraTrigger]);
+
+  // React to compass click: turn to face north
+  useEffect(() => {
+    const api = sceneApiRef.current;
+    if (!api || northRequest === 0) return;
+    api.flyActive = false;
+    api.northActive = true;
+  }, [northRequest]);
 
   // React to Zoom +/- buttons
   useEffect(() => {

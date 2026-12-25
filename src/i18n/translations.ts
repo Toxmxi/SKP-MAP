@@ -39,6 +39,7 @@ export interface UiStrings {
   enableAllZones: string;
   sidebarFooter: string;
   compassTitle: string;
+  faceNorthTitle: string;
   compassLabel: string;
   timeHeading: string;
   timeSliderAria: string;
@@ -130,6 +131,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     enableAllZones: 'เปิดทั้งหมด',
     sidebarFooter: 'ฐานแผนที่จาก 3d.gistda.or.th · แบบจำลองอาคาร 3 มิติอ้างอิงจากภาพถ่ายทางอากาศ',
     compassTitle: 'ทิศเหนือ (North) ยึดตามด้านบนของแผนผัง SKP',
+    faceNorthTitle: 'กดเพื่อหันมุมมองไปทางทิศเหนือ',
     compassLabel: 'ทิศเหนือ (N)',
     timeHeading: 'เวลา กลางวัน/กลางคืน',
     timeSliderAria: 'ปรับเวลา กลางวัน และกลางคืน',
@@ -220,6 +222,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     enableAllZones: 'Enable all',
     sidebarFooter: 'Base map by 3d.gistda.or.th · 3D models referenced from aerial & site photos',
     compassTitle: 'North aligned with the top of the SKP master plan',
+    faceNorthTitle: 'Click to turn the view to face north',
     compassLabel: 'North (N)',
     timeHeading: 'Day / Night Lighting',
     timeSliderAria: 'Adjust day and night lighting time',
@@ -308,6 +311,7 @@ export const UI_TEXT: Record<Language, UiStrings> = {
     enableAllZones: '全部显示',
     sidebarFooter: '底图来自 3d.gistda.or.th · 3D 建筑参考航拍与实景照片构建',
     compassTitle: '正北方向与 SKP 平面图上方一致',
+    faceNorthTitle: '点击将视角转向正北',
     compassLabel: '正北 (N)',
     timeHeading: '昼夜时间控制',
     timeSliderAria: '调节昼夜时间光照',

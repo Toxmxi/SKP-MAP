@@ -34,6 +34,8 @@ interface RightControlsProps {
   /** Full settings panel when true; compact icon rail when false. */
   expanded: boolean;
   onToggleExpanded: () => void;
+  /** Rotate the camera to face north (compass click). */
+  onFaceNorth: () => void;
 }
 
 export const RightControls: React.FC<RightControlsProps> = ({
@@ -52,6 +54,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
   isNightMode,
   expanded,
   onToggleExpanded,
+  onFaceNorth,
 }) => {
   const t = UI_TEXT[lang];
   const cardBg = isNightMode
@@ -88,14 +91,15 @@ export const RightControls: React.FC<RightControlsProps> = ({
   if (!expanded) {
     return (
       <div className="fixed top-1 right-1 z-20 p-2 flex flex-col items-end gap-2 max-h-dvh overflow-y-auto skp-scroll">
-        <div
-          className={`flex items-center justify-center w-11 h-11 rounded-xl border shadow-lg ${cardBg}`}
-          title={t.compassTitle}
-          aria-label={t.compassTitle}
-          role="img"
+        <button
+          type="button"
+          onClick={onFaceNorth}
+          className={`flex items-center justify-center w-11 h-11 rounded-xl border shadow-lg transition-colors ${cardBg} hover:border-orange-500`}
+          title={t.faceNorthTitle}
+          aria-label={t.faceNorthTitle}
         >
           {compassDial}
-        </div>
+        </button>
 
         <button
           type="button"
@@ -136,7 +140,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
 
         {locationMessage && (
           <div
-            className={`flex items-start gap-1.5 max-w-[200px] p-2 rounded-xl border shadow-lg text-[11px] leading-snug ${cardBg}`}
+            className={`flex items-start gap-1.5 max-w-[200px] p-2 rounded-xl border shadow-lg text-xs leading-snug ${cardBg}`}
             role="status"
           >
             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500" />
@@ -152,18 +156,21 @@ export const RightControls: React.FC<RightControlsProps> = ({
     <div className="fixed top-[52px] sm:top-1 right-1 z-30 p-2 flex flex-col items-end gap-2.5 w-[min(251px,100vw)] max-h-[calc(100dvh-52px)] sm:max-h-dvh overflow-y-auto skp-scroll">
       {/* Compass Rose synced to Camera Azimuth (North = Top of SKP Plan) + collapse */}
       <div className="flex items-center gap-2">
-        <div
-          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border shadow-lg ${cardBg}`}
-          title={t.compassTitle}
+        <button
+          type="button"
+          onClick={onFaceNorth}
+          className={`flex items-center gap-2.5 px-3 py-1.5 min-h-11 rounded-xl border shadow-lg transition-colors ${cardBg} hover:border-orange-500`}
+          title={t.faceNorthTitle}
+          aria-label={t.faceNorthTitle}
         >
           {compassDial}
           <div className="text-left leading-tight">
-            <div className="text-[11px] font-bold">{t.compassLabel}</div>
-            <div className={`text-[10px] font-mono-tabular ${subText}`}>
+            <div className="text-xs font-bold">{t.compassLabel}</div>
+            <div className={`text-[11px] font-mono-tabular ${subText}`}>
               {((compassAngleDeg % 360) + 360) % 360}°
             </div>
           </div>
-        </div>
+        </button>
         <button
           type="button"
           onClick={onToggleExpanded}
@@ -195,7 +202,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           <span className="text-sm font-bold font-mono-tabular whitespace-nowrap">
             {formatTimeLabel(timeOfDay, lang)}
           </span>
-          <span className={`text-[10px] text-right truncate ${subText}`}>
+          <span className={`text-[11px] text-right truncate ${subText}`}>
             {getPeriodLabel(timeOfDay)}
           </span>
         </div>
@@ -208,7 +215,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           value={timeOfDay}
           onChange={(e) => onChangeTimeOfDay(parseFloat(e.target.value))}
           aria-label={t.timeSliderAria}
-          className="skp-slider w-full h-2 rounded-full bg-gradient-to-r from-amber-300 via-sky-400 via-60% to-indigo-950"
+          className="skp-slider w-full"
         />
 
         <div className="grid grid-cols-3 gap-1">
@@ -223,7 +230,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
                 key={preset.hour}
                 type="button"
                 onClick={() => onChangeTimeOfDay(preset.hour)}
-                className={`py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1.5 min-h-9 pointer-coarse:min-h-11 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-orange-500 text-white'
                     : isNightMode
@@ -240,7 +247,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
 
       {/* Camera View Presets & Zoom Controls */}
       <div className={`w-full p-2.5 rounded-2xl border shadow-xl space-y-2 ${cardBg}`}>
-        <div className={`flex items-center gap-1.5 text-[11px] font-bold px-0.5 ${subText}`}>
+        <div className={`flex items-center gap-1.5 text-xs font-bold px-0.5 ${subText}`}>
           <Eye className="w-3.5 h-3.5" />
           <span>{t.cameraHeading}</span>
         </div>
@@ -257,7 +264,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
               key={mode.id}
               type="button"
               onClick={() => onSelectCameraMode(mode.id)}
-              className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors min-h-[34px] ${
+              className={`py-1.5 px-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-9 pointer-coarse:min-h-11 ${
                 cameraMode === mode.id
                   ? isNightMode
                     ? 'bg-orange-500 text-white'
@@ -276,7 +283,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           <button
             type="button"
             onClick={() => onZoom(0.75)}
-            className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
+            className={`flex items-center justify-center py-2 rounded-lg border min-h-10 pointer-coarse:min-h-11 transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
             title={t.zoomInTitle}
@@ -287,7 +294,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           <button
             type="button"
             onClick={() => onZoom(1.3)}
-            className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
+            className={`flex items-center justify-center py-2 rounded-lg border min-h-10 pointer-coarse:min-h-11 transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
             title={t.zoomOutTitle}
@@ -298,7 +305,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
           <button
             type="button"
             onClick={onResetView}
-            className={`flex items-center justify-center py-2 rounded-lg border min-h-[38px] transition-colors ${
+            className={`flex items-center justify-center py-2 rounded-lg border min-h-10 pointer-coarse:min-h-11 transition-colors ${
               isNightMode ? 'border-slate-700' : 'border-slate-200'
             } ${btnHover}`}
             title={t.resetViewTitle}
@@ -311,7 +318,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
 
       {/* 3d.gistda.or.th Base Map Switcher */}
       <div className={`w-full p-2.5 rounded-2xl border shadow-xl space-y-2 ${cardBg}`}>
-        <div className={`flex items-center gap-1.5 text-[11px] font-bold px-0.5 ${subText}`}>
+        <div className={`flex items-center gap-1.5 text-xs font-bold px-0.5 ${subText}`}>
           <MapIcon className="w-3.5 h-3.5" />
           <span>{t.basemapRightHeading}</span>
         </div>
@@ -327,7 +334,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
               key={bm.id}
               type="button"
               onClick={() => onChangeBasemapMode(bm.id)}
-              className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors min-h-[34px] ${
+              className={`py-1.5 px-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-9 pointer-coarse:min-h-11 ${
                 basemapMode === bm.id
                   ? isNightMode
                     ? 'bg-orange-500 text-white'
@@ -348,7 +355,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
         <button
           type="button"
           onClick={onRequestLocation}
-          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-colors min-h-[40px] ${
+          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-colors min-h-10 pointer-coarse:min-h-11 ${
             userLocation.status === 'inside'
               ? 'bg-cyan-600 text-white'
               : 'bg-slate-800 text-white hover:bg-slate-700'
@@ -361,7 +368,7 @@ export const RightControls: React.FC<RightControlsProps> = ({
         </button>
 
         {locationMessage && (
-          <div className={`flex items-start gap-1.5 text-[11px] leading-snug px-1 ${subText}`}>
+          <div className={`flex items-start gap-1.5 text-xs leading-snug px-1 ${subText}`}>
             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500" />
             <span>{locationMessage}</span>
           </div>

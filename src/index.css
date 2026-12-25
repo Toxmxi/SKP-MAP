@@ -35,19 +35,35 @@
   background: rgba(148, 163, 184, 0.6);
 }
 
-/* Range slider styling for Day/Night control */
+/* Range slider for the Day/Night control: a thin visible track inside a
+   taller hit area, with a bigger thumb on touch screens */
 input[type='range'].skp-slider {
   -webkit-appearance: none;
   appearance: none;
+  height: 28px;
   background: transparent;
   cursor: pointer;
+  touch-action: pan-y;
+}
+
+input[type='range'].skp-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #fcd34d, #38bdf8 60%, #1e1b4b);
+}
+
+input[type='range'].skp-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #fcd34d, #38bdf8 60%, #1e1b4b);
 }
 
 input[type='range'].skp-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px; /* (track 8 - thumb 20) / 2 */
   border-radius: 9999px;
   background: #f97316;
   border: 2.5px solid #ffffff;
@@ -55,10 +71,31 @@ input[type='range'].skp-slider::-webkit-slider-thumb {
 }
 
 input[type='range'].skp-slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #f97316;
   border: 2.5px solid #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+input[type='range'].skp-slider:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+@media (pointer: coarse) {
+  input[type='range'].skp-slider {
+    height: 36px;
+  }
+  input[type='range'].skp-slider::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -10px; /* (track 8 - thumb 28) / 2 */
+  }
+  input[type='range'].skp-slider::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
 }

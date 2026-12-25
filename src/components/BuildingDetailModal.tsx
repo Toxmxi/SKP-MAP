@@ -62,7 +62,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className={`p-2 rounded-lg border min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0 ${
+          className={`p-2 rounded-lg border min-w-10 min-h-10 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center shrink-0 ${
             isNightMode
               ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
               : 'border-slate-200 hover:bg-slate-100 text-slate-600'
@@ -92,7 +92,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         <button
           type="button"
           onClick={() => onRouteHere(building)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors min-h-[42px]"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors min-h-[42px] pointer-coarse:min-h-11"
         >
           <Navigation className="w-3.5 h-3.5 shrink-0" />
           <span className="whitespace-nowrap">{t.modalRouteHere}</span>
@@ -100,7 +100,7 @@ export const BuildingDetailModal: React.FC<BuildingDetailModalProps> = ({
         <button
           type="button"
           onClick={onGroundViewHere}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-semibold transition-colors min-h-[42px] ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-semibold transition-colors min-h-[42px] pointer-coarse:min-h-11 ${
             isNightMode
               ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-white'
               : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-900'

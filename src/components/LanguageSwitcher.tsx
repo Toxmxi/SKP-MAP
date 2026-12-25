@@ -35,7 +35,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             aria-label={opt.ariaLabel}
             aria-pressed={active}
             className={`${
-              compact ? 'px-2 py-1 text-[11px] min-h-[30px]' : 'px-2 py-1 text-[11px] min-h-[28px]'
+              'px-2.5 py-1 text-xs min-h-8 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11'
             } font-bold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               active
                 ? 'bg-orange-500 text-white shadow-sm'
