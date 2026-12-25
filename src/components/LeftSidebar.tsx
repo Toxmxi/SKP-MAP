@@ -1,8 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MQ_MOBILE, useMediaQuery } from '../hooks/useMediaQuery';
 import {
   Building2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -152,7 +151,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     const flingUp = velocity < -0.5 && dy < -20;
     if (dy > 90 || flingDown) {
       // Full -> half; half (or a long pull from full) -> close
-      if (sheetFull && dy < window.innerHeight * 0.45) setSheetFull(false);
+      if (sheetFull && dy < window.innerHeight * 0.3) setSheetFull(false);
       else {
         setSheetFull(false);
         onToggleOpen();
@@ -161,6 +160,16 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       setSheetFull(true);
     }
   };
+
+  // Phones have no close button (swipe down instead), so Escape closes for keyboards
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onToggleOpen();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onToggleOpen]);
 
   const sheetStyle: React.CSSProperties | undefined = isMobile
     ? {
@@ -244,7 +253,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <button
             type="button"
             onClick={onToggleOpen}
-            className={`p-2 rounded-lg border min-w-[40px] min-h-[40px] pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center shrink-0 transition-colors ${
+            className={`max-sm:hidden p-2 rounded-lg border min-w-[40px] min-h-[40px] pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center shrink-0 transition-colors ${
               isNightMode
                 ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
                 : 'border-slate-200 hover:bg-slate-100 text-slate-600'
@@ -252,8 +261,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             title={t.collapseMenuTitle}
             aria-label={t.collapseMenuTitle}
           >
-            <ChevronDown className="w-4 h-4 sm:hidden" />
-            <ChevronLeft className="w-4 h-4 hidden sm:block" />
+            <ChevronLeft className="w-4 h-4" />
           </button>
         </div>
 
